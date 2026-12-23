@@ -6,7 +6,7 @@ Everything below works inside Rivoli unless it's under [Still opens in Windows](
 
 | Page | What's on it |
 | --- | --- |
-| **Display** | Brightness, resolution, refresh rate, scaling, orientation, HDR, main screen, screen position, night light with strength and schedule |
+| **Display** | For each screen: brightness, resolution, refresh rate, scaling, orientation, position and HDR. Night light has its own part, with strength and schedule, and works on all screens together. With more than one screen, you can also pick the main one |
 | **Sound** | Default speaker and microphone, volume, mute, volume of each app, turning sound devices on or off, mono sound |
 | **Notifications** | All notifications, sounds, how long they stay, lock screen, each app, tips from Windows, do not disturb |
 | **Power** | Power mode, when the screen turns off, when the PC sleeps |

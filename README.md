@@ -7,7 +7,7 @@
 **Windows Settings, rebuilt to be quick.**<br />
 Shows what changed, what it was before, and puts it back with one click.
 
-[Features](#features) &nbsp;·&nbsp; [Get it](#get-it) &nbsp;·&nbsp; [Documentation](#documentation) &nbsp;·&nbsp; [Privacy](#privacy) &nbsp;·&nbsp; [Contributing](#contributing) &nbsp;·&nbsp; [Report a bug](https://github.com/kua8/Rivoli/issues/new)
+[Features](#features) &nbsp;·&nbsp; [Get it](#get-it) &nbsp;·&nbsp; [Documentation](#documentation) &nbsp;·&nbsp; [Privacy](#privacy) &nbsp;·&nbsp; [Contributing](#contributing) &nbsp;·&nbsp; [Report a bug](https://github.com/kua8/Rivoli/issues/new/choose)
 
 <br />
 
@@ -33,6 +33,7 @@ Windows, updates and other apps can change your settings without telling you. Ri
 | **Safe screen changes** | A new resolution or refresh rate goes back by itself after 15 seconds unless you keep it. |
 | **Admin only when needed** | Rivoli runs without admin rights. Windows asks you at the moment a setting needs them. |
 | **Eight looks** | Light, dark or the same as Windows, and one look that uses your accent color. |
+| **Installed or portable** | Use the setup, or one file that runs without installing. Both update with one click. |
 | **Native** | Written in Rust and [Slint](https://slint.dev), with no web view. |
 
 <table>
@@ -46,17 +47,22 @@ Rivoli doesn't replace all of Windows Settings. A few things, such as default ap
 
 ## Get it
 
-You need Windows 11.
+You need Windows 11, but no admin rights. Download one of these from the [latest release](https://github.com/kua8/Rivoli/releases/latest):
 
-1. Download `Rivoli-Setup.exe` from the [latest release](https://github.com/kua8/Rivoli/releases/latest).
-2. Open it and press **Install**. It installs just for you and doesn't need admin rights.
-3. Press the Windows key and type **Rivoli**.
+| File | What it does |
+| --- | --- |
+| `Rivoli-Setup.exe` | Installs Rivoli just for you. Open it, press **Install**, then find Rivoli in the Start menu. |
+| `Rivoli-portable.exe` | Runs as it is, with nothing to install. Put it in a folder of its own and open it. |
 
-The setup isn't signed, so Windows may show "Windows protected your PC". Choose **More info**, then **Run anyway**. A PC with [Smart App Control](https://support.microsoft.com/windows/smart-app-control-faq-285ea03d-fa88-4d56-882e-6698afdb7003) turned on can block it completely.
+The portable version keeps its history, looks and log in a `Rivoli-data` folder next to it, so move the two together. You can rename the file once that folder exists.
 
-**Updating:** Rivoli doesn't look for new versions itself. Download the new setup and run it over the old one. Your history and looks stay.
+Neither file is signed, so Windows may show "Windows protected your PC". Choose **More info**, then **Run anyway**. A PC with [Smart App Control](https://support.microsoft.com/windows/smart-app-control-faq-285ea03d-fa88-4d56-882e-6698afdb7003) turned on can block them completely.
 
-**Removing:** uninstall Rivoli from the installed apps in Windows Settings. Your history is kept unless you turn on **Delete its history too**. Your Windows settings stay as they are.
+**Updating:** when you open Rivoli, it asks GitHub about once a day if there's a new version. If there is, a bar appears and **Update** does the rest. Rivoli checks the size and SHA-256 of the download against what GitHub lists before it uses it. Your history and looks stay.
+
+You can turn this off in **About Rivoli**, under **New versions**. **Look now** there checks right away. Version 0.1.0 can't update itself, so download the new setup and run it over the old one.
+
+**Removing:** uninstall Rivoli from the installed apps in Windows Settings. Your history is kept unless you turn on **Delete its history too**. For the portable version, delete the file and its `Rivoli-data` folder. Your Windows settings stay as they are.
 
 ## Documentation
 
@@ -98,13 +104,14 @@ Open **About Rivoli**, then **Rivoli's look**, to pick the colors and light or d
 - **"Windows kept it at …":** another app may have changed the setting straight back. Audio and monitor tools often do this.
 - **Night light can't be switched:** if it was never used on this PC, turn it on once in Windows first.
 - **A setting is missing:** some only show up when the PC supports them, such as HDR or touchpad options.
-- **Anything else:** open an [issue](https://github.com/kua8/Rivoli/issues/new). The technical details are in `%LOCALAPPDATA%\Rivoli\problems.log`. Read it before you share it, because it can contain the names of your devices, networks and folders.
+- **Anything else:** open an [issue](https://github.com/kua8/Rivoli/issues/new/choose). The technical details are in `problems.log`, in `%LOCALAPPDATA%\Rivoli` for the installed app or in `Rivoli-data` for the portable one. Read it before you share it, because it can contain the names of your devices, networks and folders.
 
 ## Privacy
 
 - **No account and no telemetry.** Rivoli sends nothing about you or your PC to its maker.
-- **Your history stays on your PC,** in `%LOCALAPPDATA%\Rivoli`.
-- **Windows does the online parts.** When you look for updates or sync the clock, Rivoli asks Windows to do it.
+- **Your history stays with you,** in `%LOCALAPPDATA%\Rivoli` for the installed app, or in `Rivoli-data` next to the portable one.
+- **Rivoli only contacts GitHub, for new versions.** It asks about once a day and downloads an update when you press **Update**. Your settings are never sent. It's a normal web request, so GitHub sees your IP address, like on any visit. With the switch off, it only asks when you press **Look now**.
+- **Windows does the other online parts.** When you look for Windows updates or sync the clock, Rivoli asks Windows to do it.
 - **Wi-Fi passwords go straight to Windows.** Rivoli doesn't keep them.
 
 ## Contributing
@@ -125,7 +132,7 @@ The app is then at `target\release\Rivoli.exe`. To make the setup from it, run `
 
 ### Send a pull request
 
-1. For a new feature, open an [issue](https://github.com/kua8/Rivoli/issues/new) first so we can agree on it. Bug fixes and documentation can go straight to a pull request.
+1. For a new feature, open an [issue](https://github.com/kua8/Rivoli/issues/new/choose) first so we can agree on it. Bug fixes and documentation can go straight to a pull request.
 2. Fork the repository and make a branch. Keep it to one change.
 3. If you touched a setting, switch it in the real app, check that Windows really changed, and switch it back.
 4. Run what the checks run:
