@@ -1,0 +1,392 @@
+#![cfg_attr(not(test), windows_subsystem = "windows")]
+
+mod looks;
+mod pages;
+mod view;
+mod win;
+mod work;
+
+use std::panic::catch_unwind;
+use std::path::PathBuf;
+use std::sync::mpsc::{channel, Sender};
+use std::time::Duration;
+
+use history::Prefs;
+use raw_window_handle::{HasWindowHandle, RawWindowHandle};
+use settings::things::{self, List};
+use settings::Control;
+use slint::{ComponentHandle, Global, SharedString, Timer, TimerMode};
+use work::Do;
+
+slint::include_modules!();
+
+pub const DARK: &str = "dark";
+const HOME: &str = "RIVOLI_HOME";
+
+fn folder() -> PathBuf {
+    std::env::var_os(HOME).map(PathBuf::from).unwrap_or_else(|| std::env::var_os("LOCALAPPDATA").map_or_else(std::env::temp_dir, PathBuf::from).join("Rivoli"))
+}
+
+fn handle(window: &slint::Window) -> Option<isize> {
+    match window.window_handle().window_handle().ok()?.as_raw() {
+        RawWindowHandle::Win32(h) => Some(h.hwnd.get()),
+        _ => None,
+    }
+}
+
+// The window only exists once the event loop is running.
+fn round_when_open(ui: &App) {
+    let weak = ui.as_weak();
+    Timer::single_shot(Duration::from_millis(5), move || {
+        let Some(ui) = weak.upgrade() else { return };
+        match handle(ui.window()) {
+            Some(hwnd) => {
+                settings::admin::belongs_to(hwnd);
+                win::round_corners(hwnd);
+            }
+            None => round_when_open(&ui),
+        }
+    });
+}
+
+fn load(ui: &App, list: List) {
+    if !view::looking(ui, list) {
+        return;
+    }
+    let weak = ui.as_weak();
+    std::thread::spawn(move || {
+        settings::start_thread();
+        let all = things::load(list);
+        if let Err(e) = &all {
+            work::log_problem(&folder(), &format!("{list:?}"), e);
+        }
+        let _ = weak.upgrade_in_event_loop(move |ui| view::got(&ui, list, all));
+    });
+}
+
+fn work_on(ui: &App, job: view::Job, tell: Sender<Do>) {
+    view::busy(ui, Some(&job));
+    let data = Data::get(ui);
+    let secret = data.get_secret();
+    data.set_secret("".into());
+    let (weak, secret) = (ui.as_weak(), secret.to_string());
+    std::thread::spawn(move || {
+        settings::start_thread();
+        let picked = match job.act {
+            things::Act::AddFont => settings::choose_font(),
+            things::Act::AddApp => settings::choose_app(),
+            _ => Some(job.thing.id.clone()),
+        };
+        let done = picked.map_or(Ok(String::new()), |id| things::act(job.act, &id, &secret));
+        let _ = weak.upgrade_in_event_loop(move |ui| {
+            view::busy(&ui, None);
+            match done {
+                Ok(more) if more.is_empty() => {}
+                Ok(more) => view::say(&ui, &more, ""),
+                Err(e) => {
+                    work::log_problem(&folder(), &format!("{:?} {}", job.act, job.thing.name), &e);
+                    let link = if settings::is_raw(&e) { view::link() } else { "" };
+                    view::say(&ui, &format!("{}: {}", job.thing.name, settings::plain(&e)), link);
+                }
+            }
+            if !matches!(
+                job.act,
+                things::Act::Explore
+                    | things::Act::Queue
+                    | things::Act::ProductKey
+                    | things::Act::Recover
+                    | things::Act::Defaults
+                    | things::Act::ClearDns
+                    | things::Act::FixNetwork
+            ) {
+                load(&ui, job.list);
+            }
+            match job.list {
+                List::Nearby => load(&ui, List::Paired),
+                List::Layouts => load(&ui, List::Keyboards),
+                List::MoreLanguages => load(&ui, List::Languages),
+                List::Languages if view::has(List::MoreLanguages) => load(&ui, List::MoreLanguages),
+                List::Themes | List::Contrast | List::Looks => [List::Themes, List::Contrast, List::Looks].into_iter().for_each(|l| load(&ui, l)),
+                _ => {}
+            }
+            let _ = tell.send(Do::Changed);
+        });
+    });
+}
+
+fn connect(ui: &App, tell: Sender<Do>) {
+    let data = Data::get(ui);
+    let (for_act, for_answer) = (tell.clone(), tell.clone());
+    let send = move |d: Do| {
+        let _ = tell.send(d);
+    };
+    let (weak, s) = (ui.as_weak(), send.clone());
+    data.on_flip(move |key: SharedString, on: bool| {
+        view::flip_now(&key, on);
+        let word = if on { "on" } else { "off" };
+        if key == DARK {
+            if let (Some(ui), 0) = (weak.upgrade(), view::prefs().mode) {
+                Theme::get(&ui).set_dark(on);
+            }
+            return s(Do::Set(vec![("app_dark|".into(), word.into()), ("system_dark|".into(), word.into())]));
+        }
+        if let Some(Control::Switch { on: is, other }) = view::value(&key).map(|v| v.control) {
+            if is != on {
+                s(Do::Set(vec![(key.into(), other)]));
+            }
+        }
+    });
+    let s = send.clone();
+    data.on_slide(move |key, at| {
+        if view::value(&key).is_some_and(|v| v.level) {
+            s(Do::Slide(key.into(), at.round().to_string()));
+        }
+    });
+    let s = send.clone();
+    data.on_slid(move |key, at| s(Do::Set(vec![(key.into(), at.round().to_string())])));
+    let s = send.clone();
+    data.on_choose(move |key, i| {
+        let value = match view::value(&key).map(|v| v.control) {
+            Some(Control::Pick(all)) => all.get(i as usize).map(|o| o.0.clone()),
+            Some(Control::Tint) => settings::accent::COLOURS.get(i as usize).map(|c| c.0.into()),
+            _ => None,
+        };
+        if let Some(value) = value {
+            s(Do::Set(vec![(key.into(), value)]));
+        }
+    });
+    let weak = ui.as_weak();
+    let s = send.clone();
+    data.on_open(move |link| {
+        if let (Some(id), Some(ui)) = (link.strip_prefix(view::GO), weak.upgrade()) {
+            view::turn(&ui, id);
+            s(Do::Look(id == "display"));
+            for list in view::wanted() {
+                load(&ui, list);
+            }
+            if view::shows_states() {
+                let weak = ui.as_weak();
+                std::thread::spawn(move || {
+                    settings::start_thread();
+                    let all = settings::states();
+                    let _ = weak.upgrade_in_event_loop(move |ui| view::stated(&ui, all));
+                });
+            }
+            return;
+        }
+        if let Some(file) = link.strip_prefix(view::RUN) {
+            if let (false, Some(ui)) = (win::run(file), weak.upgrade()) {
+                view::say(&ui, "Windows couldn't start that.", "");
+            }
+            return;
+        }
+        if let (false, Some(ui)) = (win::open(&link), weak.upgrade()) {
+            view::say(&ui, "Windows couldn't open that page.", "");
+        }
+    });
+    let (weak, s) = (ui.as_weak(), send.clone());
+    data.on_act(move |key, second| {
+        let Some(ui) = weak.upgrade() else { return };
+        if key == view::FOLDER {
+            if !win::open_folder(&folder()) {
+                view::say(&ui, "That folder isn't there yet.", "");
+            }
+            return;
+        }
+        if let Some((list, thing)) = view::list_of(&key) {
+            let Some(thing) = thing else { return load(&ui, list) };
+            let act = if second { thing.also } else { thing.act };
+            if let Some(job) = view::ask_first(&ui, view::Job { list, thing, act }) {
+                work_on(&ui, job, for_act.clone());
+            }
+        } else if view::value(&key).is_some_and(|v| v.control == Control::Picture) {
+            let (s, key) = (s.clone(), String::from(key));
+            std::thread::spawn(move || {
+                if let Some(file) = settings::choose_picture() {
+                    s(Do::Set(vec![(key, file)]));
+                }
+            });
+        }
+    });
+    let weak = ui.as_weak();
+    data.on_look_at(move |i| {
+        if let Some(ui) = weak.upgrade() {
+            view::look_at(&ui, i as usize);
+        }
+    });
+    data.on_search(|text| view::search(&text));
+    let s = send.clone();
+    data.on_undo(move |id| s(Do::Undo(id)));
+    let s = send.clone();
+    data.on_prefs(move |on, levels| s(Do::Prefs(Prefs { on, levels, ..view::prefs() })));
+    let (weak, s) = (ui.as_weak(), send.clone());
+    data.on_wear(move |look, mode| {
+        let (look, mode) = (look as u8, mode as u8);
+        if let Some(ui) = weak.upgrade() {
+            view::wear(&ui, look, mode, view::windows_dark());
+        }
+        s(Do::Prefs(Prefs { look, mode, ..view::prefs() }));
+    });
+    let s = send.clone();
+    data.on_clear(move || s(Do::Clear));
+    let weak = ui.as_weak();
+    data.on_more(move || {
+        if let Some(ui) = weak.upgrade() {
+            view::more(&ui);
+        }
+    });
+    let s = send.clone();
+    let weak = ui.as_weak();
+    data.on_answer(move |yes| {
+        let Some(ui) = weak.upgrade() else { return };
+        match view::sure(&ui) {
+            Some(job) if yes => work_on(&ui, job, for_answer.clone()),
+            Some(_) => Data::get(&ui).set_secret("".into()),
+            None => s(Do::Answer(yes)),
+        }
+    });
+    let weak = ui.as_weak();
+    data.on_dismiss(move || {
+        if let Some(ui) = weak.upgrade() {
+            view::say(&ui, "", "");
+        }
+    });
+
+    let weak = ui.as_weak();
+    ui.on_minimize(move || {
+        if let Some(ui) = weak.upgrade() {
+            ui.window().set_minimized(true);
+        }
+    });
+    let weak = ui.as_weak();
+    ui.on_zoom(move || {
+        if let Some(ui) = weak.upgrade() {
+            ui.window().set_maximized(!ui.window().is_maximized());
+        }
+    });
+    ui.on_quit(|| {
+        let _ = slint::quit_event_loop();
+    });
+}
+
+fn count_down(ui: &App) -> Timer {
+    let weak = ui.as_weak();
+    let timer = Timer::default();
+    timer.start(TimerMode::Repeated, Duration::from_secs(1), move || {
+        let Some(ui) = weak.upgrade() else { return };
+        let mut q = Data::get(&ui).get_question();
+        if q.open && q.seconds > 0 {
+            q.seconds -= 1;
+            Data::get(&ui).set_question(q);
+        }
+    });
+    timer
+}
+
+// Icons are read on a thread of their own and appear as they come in.
+fn read_faces(ui: &App) {
+    thread_local!(static ASK: std::cell::OnceCell<Sender<(String, u32)>> = const { std::cell::OnceCell::new() });
+    let wanted = view::wanted_faces();
+    if wanted.is_empty() {
+        return;
+    }
+    let side = (32. * ui.window().scale_factor()).round() as u32;
+    let weak = ui.as_weak();
+    ASK.with(|ask| {
+        let ask = ask.get_or_init(|| {
+            let (tell, inbox) = channel::<(String, u32)>();
+            std::thread::spawn(move || {
+                settings::faces::start_thread();
+                while let Ok(first) = inbox.recv() {
+                    let some = std::iter::once(first).chain(inbox.try_iter()).take(16);
+                    let found: Vec<_> = some.filter_map(|(key, side)| settings::faces::find(&key, side).map(|f| (key, f))).collect();
+                    if !found.is_empty() {
+                        let _ = weak.upgrade_in_event_loop(move |ui| view::faced(&ui, found));
+                    }
+                }
+            });
+            tell
+        });
+        wanted.into_iter().for_each(|key| drop(ask.send((key, side))));
+    });
+}
+
+// Fresh signal strength, only while someone is looking at it.
+fn follow_signal(ui: &App) -> Timer {
+    let weak = ui.as_weak();
+    let timer = Timer::default();
+    timer.start(TimerMode::Repeated, Duration::from_secs(8), move || {
+        let Some(ui) = weak.upgrade() else { return };
+        if !view::on_networks() || !handle(ui.window()).is_some_and(win::in_front) {
+            return;
+        }
+        let weak = ui.as_weak();
+        std::thread::spawn(move || {
+            settings::start_thread();
+            if let Ok(all) = things::load(List::Networks) {
+                let _ = weak.upgrade_in_event_loop(move |ui| {
+                    if view::on_networks() {
+                        view::again(&ui, List::Networks, all);
+                    }
+                });
+            }
+        });
+    });
+    timer
+}
+
+fn run() -> Result<(), slint::PlatformError> {
+    slint::BackendSelector::new().backend_name("winit".into()).renderer_name("software".into()).select()?;
+    let (tell, inbox) = channel();
+    let ui = App::new()?;
+    view::prepare(&ui);
+    connect(&ui, tell.clone());
+    let weak = ui.as_weak();
+    let show = move |p: work::Picture| {
+        let _ = weak.upgrade_in_event_loop(move |ui| {
+            view::take(&ui, p);
+            if Data::get(&ui).get_speed().is_empty() {
+                let ui = ui.as_weak();
+                Timer::single_shot(Duration::ZERO, move || {
+                    if let (Some(ui), Some(ms)) = (ui.upgrade(), win::since_start()) {
+                        Data::get(&ui).set_speed(format!("Opened in {ms} ms").into());
+                    }
+                });
+            }
+        });
+    };
+    work::start(folder(), inbox, tell.clone(), show);
+    ui.show()?;
+    round_when_open(&ui);
+    let _timers = (count_down(&ui), follow_signal(&ui));
+    slint::run_event_loop()?;
+    ui.hide()?;
+    let (done, wait) = channel();
+    if tell.send(Do::Stop(done)).is_ok() {
+        let _ = wait.recv_timeout(Duration::from_secs(8));
+    }
+    Ok(())
+}
+
+fn main() {
+    win::lock_down_libraries();
+    let args: Vec<String> = std::env::args().skip(1).collect();
+    if args.first().is_some_and(|a| a == settings::admin::FLAG) {
+        std::process::exit(settings::admin::run(&args[1..]));
+    }
+    if std::env::var_os(HOME).is_none() && !win::first_copy() {
+        return;
+    }
+    let problem = match catch_unwind(run) {
+        Ok(Ok(())) => return,
+        Ok(Err(e)) => e.to_string(),
+        Err(_) => "Something unexpected went wrong.".into(),
+    };
+    win::fatal(&format!("Rivoli had to close. {problem}"));
+}
+
+#[cfg(test)]
+mod shots;
+
+#[cfg(test)]
+mod live;

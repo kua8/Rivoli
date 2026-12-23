@@ -1,0 +1,263 @@
+import "../assets/PMText.ttf";
+import "../assets/PMTextBold.ttf";
+import "../assets/PMDisplay.ttf";
+import { Palette, Theme, Icon, Arrow, Tap, Button, Look, Scroller, Light, Logo } from "parts.slint";
+import { Data, Line, Form, Change, Day, Monitor, Question, Group, Side, View, Skin } from "data.slint";
+import { Home, Page, History, Found } from "screens.slint";
+import { AboutRivoli, Skins, License } from "rivoli.slint";
+export { Theme, Data, Line, Form, Change, Day, Monitor, Question, Group, Side, View, Skin, Palette }
+
+component SideItem inherits Tap {
+    in property <string> icon;
+    in property <bool> on;
+    property <color> ink: on || root.hover ? Theme.text : Theme.soft;
+    in property <bool> tight;
+    height: tight ? 32px : 34px;
+    ring: 14px;
+    accessible-item-selected: on;
+    Rectangle {
+        border-radius: 14px;
+        background: root.pressed ? Theme.pill-hover : on ? Theme.tray : root.hover ? Theme.tray.with-alpha(0.6) : Theme.tray.with-alpha(0);
+        animate background { duration: 140ms; }
+        HorizontalLayout {
+            padding-left: 12px;
+            padding-right: 10px;
+            spacing: 12px;
+            VerticalLayout { alignment: center; Icon { name: root.icon; size: 18px; tint: on ? Theme.blue : ink; } }
+            Text { text: root.label; color: ink; font-size: 13.5px; vertical-alignment: center; overflow: elide; horizontal-stretch: 1; min-width: 0px; }
+        }
+    }
+}
+
+component Clear inherits Tap {
+    label: "Clear the search";
+    width: 26px;
+    height: 26px;
+    ring: 13px;
+    Rectangle { border-radius: 13px; background: root.pressed ? Theme.pill-hover : root.hover ? Theme.pill : Theme.pill.with-alpha(0); Icon { name: "cross"; size: 15px; tint: root.hover ? Theme.text : Theme.soft; } }
+}
+
+export component App inherits Window {
+    title: "Rivoli";
+    icon: @image-url("../assets/logo.png");
+    no-frame: true;
+    resize-border-width: 6px;
+    min-width: 900px;
+    min-height: 600px;
+    preferred-width: 1120px;
+    preferred-height: 760px;
+    background: Theme.bg;
+    default-font-family: "PM Text";
+    default-font-size: 14px;
+
+    property <string> query <=> find.text;
+    callback minimize();
+    callback zoom();
+    callback quit();
+    changed height => { Theme.tall = root.height; }
+    init => { Theme.tall = root.height; }
+    forward-focus: keys;
+
+    function clear() { find.text = ""; Data.search(""); }
+    function go(id: string) { root.clear(); Data.open("page:" + id); }
+
+    keys := FocusScope {
+        focus-on-click: false;
+        focus-on-tab-navigation: false;
+        key-pressed(e) => {
+            if Data.question.open {
+                if e.text == Key.Escape { Data.answer(false); return accept; }
+                return reject;
+            }
+            if e.modifiers.control && (e.text == "f" || e.text == "k") { find.focus(); find.select-all(); return accept; }
+            if e.modifiers.control && !e.modifiers.alt && e.text.to-float() >= 1 && e.text.to-float() <= 9 { root.go(Data.sides[e.text.to-float() - 1].id); return accept; }
+            if e.modifiers.alt && e.text == Key.LeftArrow { root.go(Data.view.up != "" ? Data.view.up : "home"); return accept; }
+            if e.text == Key.Escape && root.query != "" { root.clear(); keys.focus(); return accept; }
+            reject
+        }
+        VerticalLayout {
+            x: 0px;
+            y: 0px;
+            width: root.width;
+            height: root.height;
+            Rectangle {
+                height: 64px;
+                WindowMoveArea { TouchArea { double-clicked => { root.zoom(); } } }
+                Logo { x: 24px; }
+                Text { x: 58px; text: "rivoli"; color: Theme.text; font-size: 15px; }
+                Rectangle {
+                    x: max(248px, (parent.width - self.width) / 2);
+                    width: min(parent.width - 380px, 460px);
+                    height: 38px;
+                    border-radius: 19px;
+                    background: find.has-focus ? Theme.blue : hit.has-hover ? Theme.pill : Theme.tray;
+                    Rectangle { x: 2px; y: 2px; width: parent.width - 4px; height: parent.height - 4px; border-radius: 17px; background: find.has-focus ? Theme.bg : transparent; }
+                    hit := TouchArea { mouse-cursor: text; clicked => { find.focus(); } }
+                    HorizontalLayout {
+                        padding-left: 14px;
+                        padding-right: 6px;
+                        spacing: 10px;
+                        VerticalLayout { alignment: center; Icon { name: "search"; size: 16px; tint: Theme.soft; } }
+                        Rectangle {
+                            horizontal-stretch: 1;
+                            clip: true;
+                                find := TextInput {
+                                    width: 100%;
+                                    height: 100%;
+                                    color: Theme.text;
+                                    font-size: 13.5px;
+                                    vertical-alignment: center;
+                                    single-line: true;
+                                    selection-background-color: Theme.blue;
+                                    selection-foreground-color: #ffffff;
+                                    text-cursor-width: 1.5px;
+                                    accessible-label: "Search settings";
+                                    edited => { Data.search(self.text); }
+                                }
+                                if root.query == "": Text { x: 0px; height: 100%; text: "Find a setting"; color: Theme.soft; font-size: 13.5px; vertical-alignment: center; }
+                        }
+                        if root.query == "": VerticalLayout {
+                            alignment: center;
+                            padding-right: 8px;
+                            Text { text: "Ctrl F"; color: Theme.soft; font-size: 12px; }
+                        }
+                        if root.query != "": VerticalLayout { alignment: center; Clear { clicked => { root.clear(); keys.focus(); } } }
+                    }
+                }
+                lights := Rectangle {
+                    x: parent.width - self.width - 18px;
+                    width: 66px;
+                    height: 28px;
+                    property <bool> show: a.hover || b.hover || c.hover;
+                    a := Light { x: 0px; label: "Minimize"; tint: #febc2e; show: lights.show; mark: "M0.6 3L5.4 3"; clicked => { root.minimize(); } }
+                    b := Light { x: 22px; label: "Maximize"; tint: #28c840; show: lights.show; mark: "M3 0.6L3 5.4M0.6 3L5.4 3"; clicked => { root.zoom(); } }
+                    c := Light { x: 44px; label: "Close"; tint: #ff5f57; show: lights.show; mark: "M1 1L5 5M5 1L1 5"; clicked => { root.quit(); } }
+                }
+                Rectangle { y: parent.height - 1px; height: 1px; background: Theme.rim; }
+            }
+            HorizontalLayout {
+                vertical-stretch: 1;
+                VerticalLayout {
+                    width: 232px;
+                    padding-left: 12px;
+                    padding-top: 12px;
+                    padding-bottom: 12px;
+                    spacing: 8px;
+                    Scroller {
+                        gutter: 8px;
+                        pad: 0px;
+                        gap: 1px;
+                        for s in Data.sides: SideItem { tight: root.height < 640px; icon: s.icon; label: s.name; on: s.id == Data.view.side && root.query == ""; clicked => { root.go(s.id); } }
+                    }
+                    HorizontalLayout {
+                        height: 18px;
+                        padding-left: 14px;
+                        spacing: 9px;
+                        VerticalLayout { alignment: center; Rectangle { width: 7px; height: 7px; border-radius: 3.5px; background: Data.keeping ? Theme.green : Theme.soft; } }
+                        Text { text: Data.status; color: Theme.soft; font-size: 12px; vertical-alignment: center; horizontal-stretch: 1; overflow: elide; min-width: 0px; }
+                    }
+                    if Data.speed != "" && root.height > 680px: Text { height: 16px; text: "       " + Data.speed; color: Theme.soft; font-size: 12px; }
+                }
+                VerticalLayout {
+                    horizontal-stretch: 1;
+                    if Data.notice != "": VerticalLayout {
+                        padding: 14px;
+                        padding-bottom: 0px;
+                        Rectangle {
+                            border-radius: 20px;
+                            background: Theme.blue-wash;
+                            HorizontalLayout {
+                                padding: 10px;
+                                padding-left: 20px;
+                                padding-right: 12px;
+                                spacing: 14px;
+                                Text { text: Data.notice; color: Theme.text; font-size: 13.5px; wrap: word-wrap; horizontal-stretch: 1; vertical-alignment: center; }
+                                if Data.notice-link != "": VerticalLayout { alignment: center; Button { height: 32px; label: "Open in Windows"; clicked => { Data.open(Data.notice-link); } } }
+                                VerticalLayout { alignment: center; Clear { label: "Dismiss"; clicked => { Data.dismiss(); } } }
+                            }
+                        }
+                    }
+                    Rectangle {
+                        vertical-stretch: 1;
+                        clip: true;
+                        property <int> now: !Data.ready ? -1 : root.query != "" ? 0 : Data.view.id == "home" ? 1 : Data.view.id == "history" ? 2 : Data.view.id == "rivoli" ? 5 : Data.view.id == "skin" ? 6 : Data.view.id == "license" ? 7 : Data.odd ? 3 : 4;
+                        property <length> rise;
+                        changed now => { enter.running = false; rise = 12px; enter.running = Theme.motion; if !Theme.motion { rise = 0px; } }
+                        enter := Timer { interval: 1ms; running: false; triggered => { self.running = false; rise = 0px; } }
+                        animate rise { duration: enter.running ? 0ms : 380ms; easing: cubic-bezier(0.16, 1, 0.3, 1); }
+                        if self.now == 0: Found { x: 0px; y: rise; width: parent.width; height: parent.height; query: root.query; }
+                        if self.now == 1: Home { x: 0px; y: rise; width: parent.width; height: parent.height; }
+                        if self.now == 2: History { x: 0px; y: rise; width: parent.width; height: parent.height; }
+                        if self.now == 3: Page { x: 0px; y: rise; width: parent.width; height: parent.height; }
+                        if self.now == 5: AboutRivoli { x: 0px; y: rise; width: parent.width; height: parent.height; }
+                        if self.now == 6: Skins { x: 0px; y: rise; width: parent.width; height: parent.height; }
+                        if self.now == 7: License { x: 0px; y: rise; width: parent.width; height: parent.height; }
+                        if self.now == 4: Page { x: 0px; y: rise; width: parent.width; height: parent.height; }
+                    }
+                }
+            }
+        }
+    }
+    if Data.question.open: Rectangle {
+        background: Theme.dark ? #000000b0 : #ffffffb8;
+        init => { if !Data.question.secret { ask.focus(); } }
+        TouchArea { }
+        ask := FocusScope {
+            focus-on-tab-navigation: false;
+            key-pressed(e) => { if e.text == Key.Escape { Data.answer(false); return accept; } reject }
+            Rectangle {
+                width: 420px;
+                height: box.preferred-height;
+                border-radius: 30px;
+                background: Theme.line;
+                Rectangle { x: 6px; y: 6px; width: parent.width - 12px; height: parent.height - 12px; border-radius: 24px; background: Theme.card; }
+                box := VerticalLayout {
+                    padding: 30px;
+                    spacing: 8px;
+                    Text { text: Data.question.title; color: Theme.text; font-family: "PM Display"; font-size: 24px; letter-spacing: -0.5px; wrap: word-wrap; }
+                    Text { text: Data.question.note; color: Theme.soft; font-size: 14px; wrap: word-wrap; }
+                    if Data.question.seconds >= 0: Rectangle {
+                        height: 40px;
+                        for i in 30: Rectangle {
+                            x: i * 12.2px;
+                            width: 3px;
+                            height: 18px;
+                            border-radius: 1.5px;
+                            background: i < Data.question.seconds * 2 ? Theme.blue : Theme.pill-hover;
+                        }
+                    }
+                    if Data.question.secret: Rectangle {
+                        height: 44px;
+                        border-radius: 22px;
+                        background: Theme.blue;
+                        Rectangle { x: 2px; y: 2px; width: parent.width - 4px; height: parent.height - 4px; border-radius: 20px; background: Theme.card; }
+                        secret := TextInput {
+                            x: 18px;
+                            width: parent.width - 36px;
+                            height: 100%;
+                            input-type: Data.question.hide ? InputType.password : InputType.text;
+                            single-line: true;
+                            color: Theme.text;
+                            font-size: 14px;
+                            vertical-alignment: center;
+                            selection-background-color: Theme.blue;
+                            selection-foreground-color: #ffffff;
+                            accessible-label: Data.question.hint;
+                            text <=> Data.secret;
+                            accepted => { Data.answer(true); }
+                            init => { self.focus(); }
+                        }
+                        if Data.secret == "": Text { x: 18px; height: 100%; text: Data.question.hint; color: Theme.soft; font-size: 14px; vertical-alignment: center; }
+                    }
+                    if Data.question.seconds < 0: Rectangle { height: 10px; }
+                    HorizontalLayout {
+                        alignment: start;
+                        spacing: 10px;
+                        Button { look: Look.solid; arrow: false; label: Data.question.yes; clicked => { Data.answer(true); } }
+                        Button { arrow: false; label: Data.question.no + (Data.question.seconds >= 0 ? " (" + Data.question.seconds + ")" : ""); clicked => { Data.answer(false); } }
+                    }
+                }
+            }
+        }
+    }
+}

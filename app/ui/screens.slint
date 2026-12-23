@@ -1,0 +1,387 @@
+import { Theme, Icon, Arrow, Tap, Button, Look, Headline, Scroller, Switch, Slider, Picker, Tray } from "parts.slint";
+import { Data, Line, Form, Change, Day, Group, View } from "data.slint";
+
+component Mark {
+    in property <string> icon;
+    in property <image> face;
+    in property <bool> lit;
+    width: 40px;
+    height: 40px;
+    if face.width > 0: Image { width: 32px; height: 32px; source: face; image-rendering: smooth; }
+    if face.width == 0: Rectangle {
+        border-radius: 14px;
+        background: lit ? Theme.blue-wash : Theme.lift;
+        animate background { duration: 180ms; }
+        Icon { name: root.icon; size: 20px; tint: lit ? Theme.blue : Theme.text; }
+    }
+}
+
+component OpenLink inherits Tap {
+    ring: 17px;
+    height: 34px;
+    horizontal-stretch: 0;
+    Rectangle {
+        border-radius: 17px;
+        background: root.pressed ? Theme.pill-hover : root.hover ? Theme.pill : Theme.pill.with-alpha(0);
+        animate background { duration: 140ms; }
+        HorizontalLayout {
+            padding-left: 14px;
+            padding-right: 12px;
+            spacing: 8px;
+            Text { text: root.label; color: root.hover ? Theme.text : Theme.soft; font-size: 13.5px; vertical-alignment: center; }
+            VerticalLayout { alignment: center; Arrow { out: true; tint: root.hover ? Theme.text : Theme.soft; nudge: root.hover; } }
+        }
+    }
+}
+
+component Small inherits Tap {
+    ring: 15px;
+    height: 30px;
+    horizontal-stretch: 0;
+    opacity: root.enabled ? 1 : 0.55;
+    Rectangle {
+        border-radius: 15px;
+        background: root.pressed ? Theme.blue.darker(15%) : root.hover ? Theme.blue : Theme.pill;
+        animate background { duration: 140ms; }
+        HorizontalLayout {
+            padding-left: 15px;
+            padding-right: 15px;
+            Text { text: root.label; color: root.hover ? #ffffff : Theme.text; font-size: 13px; vertical-alignment: center; }
+        }
+    }
+}
+
+component Dot inherits Tap {
+    in property <color> tint;
+    in property <bool> on;
+    width: 26px;
+    height: 26px;
+    ring: 13px;
+    Rectangle {
+        width: on ? 26px : root.hover ? 22px : 20px;
+        height: self.width;
+        border-radius: self.width / 2;
+        background: root.pressed ? tint.darker(20%) : tint;
+        animate width { duration: 140ms; }
+        if on: Rectangle { width: 10px; height: 10px; border-radius: 5px; background: #ffffff; }
+    }
+}
+
+component Setting {
+    in property <Line> line;
+    property <bool> leads: line.form == Form.page || line.form == Form.open || line.form == Form.run;
+    property <bool> hot;
+    height: 64px;
+    if leads: Tap {
+        width: 100%;
+        height: 100%;
+        ring: 16px;
+        label: line.form == Form.open ? line.name + ", opens in Windows" : line.name;
+        clicked => { Data.open(line.key); }
+        changed hover => { root.hot = self.hover; }
+        Rectangle {
+            border-radius: 16px;
+            background: parent.pressed ? Theme.pill : parent.hover ? Theme.lift : Theme.lift.with-alpha(0);
+            animate background { duration: 140ms; }
+        }
+    }
+    HorizontalLayout {
+        padding-left: 12px;
+        padding-right: 14px;
+        spacing: 14px;
+        VerticalLayout { alignment: center; Mark { icon: line.icon; face: line.face; lit: line.form == Form.switch && line.on; } }
+        VerticalLayout {
+            alignment: center;
+            spacing: 2px;
+            horizontal-stretch: 1;
+            min-width: 0px;
+            Text { text: line.name; color: Theme.text; font-size: 14px; overflow: elide; min-width: 0px; }
+            if line.note != "": Text { text: line.note; color: Theme.soft; font-size: 12.5px; overflow: elide; min-width: 0px; }
+        }
+        VerticalLayout {
+            alignment: center;
+            horizontal-stretch: 0;
+            if line.form == Form.switch: Switch { label: line.name; on: line.on; clicked => { Data.flip(line.key, !line.on); } }
+            if line.form == Form.slider: HorizontalLayout {
+                spacing: 12px;
+                bar := Slider {
+                    width: 208px;
+                    label: line.name;
+                    at: line.at;
+                    low: line.low;
+                    high: line.high;
+                    beat: line.beat;
+                    slide(v) => { Data.slide(line.key, v); }
+                    slid(v) => { Data.slid(line.key, v); }
+                }
+                Text {
+                    width: 54px;
+                    text: bar.shown == line.at ? line.text : round(bar.shown) + line.unit;
+                    color: Theme.text;
+                    font-size: 13.5px;
+                    horizontal-alignment: right;
+                    vertical-alignment: center;
+                    overflow: elide;
+                }
+            }
+            if line.form == Form.picker: Picker {
+                width: 216px;
+                label: line.name + ", " + line.text;
+                text: line.text;
+                options: line.options;
+                pick: line.pick;
+                choose(i) => { Data.choose(line.key, i); }
+            }
+            if line.form == Form.tint: HorizontalLayout {
+                spacing: 2px;
+                for t[i] in Data.tints: Dot { label: Data.tint-names[i]; tint: t; on: i == line.pick; clicked => { Data.choose(line.key, i); } }
+            }
+            if line.form == Form.button: HorizontalLayout {
+                spacing: 8px;
+                if line.also != "": Small { label: line.also; enabled: !line.on; clicked => { Data.act(line.key, true); } }
+                Small { label: line.act; enabled: !line.on; clicked => { Data.act(line.key, false); } }
+            }
+            if line.form == Form.info: Text { text: line.text; color: Theme.soft; font-size: 13.5px; horizontal-alignment: right; }
+            if leads: HorizontalLayout {
+                spacing: 9px;
+                if line.form == Form.open: Text { text: "Windows"; color: Theme.soft; font-size: 12.5px; vertical-alignment: center; }
+                VerticalLayout { alignment: center; Arrow { out: line.form == Form.open; tint: hot ? Theme.text : Theme.soft; nudge: hot; } }
+            }
+        }
+    }
+}
+
+component UndoButton inherits Tap {
+    ring: 15px;
+    width: 66px;
+    height: 30px;
+    Rectangle {
+        border-radius: 15px;
+        background: root.pressed ? Theme.blue.darker(15%) : root.hover ? Theme.blue : Theme.pill;
+        animate background { duration: 140ms; }
+        Text { text: "Undo"; color: root.hover ? #ffffff : Theme.text; font-size: 13px; }
+    }
+}
+
+component ChangeRow {
+    in property <Change> item;
+    in property <bool> first;
+    in property <bool> last;
+    height: 66px;
+    Rectangle {
+        x: 31px;
+        y: first ? 33px : 0px;
+        width: 2px;
+        height: (last ? 33px : 66px) - self.y;
+        background: Theme.lift;
+    }
+    HorizontalLayout {
+        padding-left: 12px;
+        padding-right: 14px;
+        spacing: 14px;
+        VerticalLayout { alignment: center; Mark { icon: item.icon; face: item.face; } }
+        VerticalLayout {
+            alignment: center;
+            spacing: 2px;
+            horizontal-stretch: 1;
+            min-width: 0px;
+            Text { text: item.name; color: Theme.text; font-size: 14px; overflow: elide; min-width: 0px; }
+            HorizontalLayout {
+                spacing: 7px;
+                VerticalLayout { alignment: center; Rectangle { width: 6px; height: 6px; border-radius: 3px; background: item.mine ? Theme.blue : Theme.amber; } }
+                Text { text: root.width < 700px ? item.by-short : item.by; color: Theme.soft; font-size: 12.5px; overflow: elide; horizontal-stretch: 1; min-width: 0px; }
+            }
+        }
+        VerticalLayout {
+            width: max(216px, min(300px, root.width * 0.33));
+            alignment: center;
+            HorizontalLayout {
+                spacing: 9px;
+                alignment: end;
+                Text { text: item.old; color: Theme.soft; font-size: 13.5px; vertical-alignment: center; overflow: elide; min-width: 0px; max-width: 130px; }
+                VerticalLayout { alignment: center; Arrow { tint: Theme.soft; } }
+                Text { text: item.new; color: Theme.text; font-size: 13.5px; vertical-alignment: center; overflow: elide; min-width: 0px; max-width: 130px; }
+            }
+        }
+        Text { width: 60px; text: item.time; color: Theme.soft; font-size: 12.5px; vertical-alignment: center; horizontal-alignment: right; }
+        VerticalLayout {
+            width: 72px;
+            alignment: center;
+            if item.undo: HorizontalLayout { alignment: end; UndoButton { label: "Undo " + item.name; clicked => { Data.undo(item.id); } } }
+            if !item.undo: Text { text: item.state; color: Theme.soft; font-size: 12.5px; horizontal-alignment: right; wrap: word-wrap; }
+        }
+    }
+}
+
+export component Lines {
+    in property <[Line]> lines;
+    VerticalLayout { for l in lines: Setting { line: l; } }
+}
+
+export component Home inherits Scroller {
+    pad: 32px;
+    gap: 20px;
+    Rectangle {
+        height: 236px;
+        border-radius: 28px;
+        background: #040406;
+        clip: true;
+        Image { width: 100%; height: 100%; image-fit: cover; image-rendering: smooth; source: Data.glow; horizontal-alignment: right; }
+        Headline { x: 32px; y: 30px; width: min(560px, parent.width - 64px); lead: Data.lead; rest: Data.rest; ink: #ffffff; faint: #a3a8b8; }
+        HorizontalLayout {
+            x: 32px;
+            y: parent.height - 72px;
+            height: 40px;
+            alignment: start;
+            Button { look: Look.light; label: "See the history"; clicked => { Data.open("page:history"); } }
+        }
+    }
+    Tray {
+        icon: "history";
+        title: "Changed today";
+        note: Data.today-more > 0 ? Data.today-more + " more in History" : "What changed, and what it was before";
+        for c[i] in Data.today: ChangeRow { item: c; first: i == 0; last: i == Data.today.length - 1; }
+        if Data.today.length == 0: Rectangle {
+            height: 72px;
+            Text {
+                x: 14px;
+                width: parent.width - 28px;
+                text: Data.keeping ? "When a setting changes, it shows up here with what it was before." : "The history is switched off. You can turn it on in History.";
+                color: Theme.soft;
+                font-size: 13.5px;
+                wrap: word-wrap;
+            }
+        }
+    }
+    Tray { icon: "home"; title: "Used most"; note: "Right here, no digging"; Lines { lines: Data.home; } }
+}
+
+component MonitorBox inherits Tap {
+    in property <string> name;
+    in property <string> note;
+    in property <bool> on;
+    label: name + ", " + note;
+    ring: 16px;
+    Rectangle {
+        border-radius: 16px;
+        background: on ? (root.hover ? Theme.blue.brighter(12%) : Theme.blue) : root.hover ? Theme.pill-hover : Theme.pill;
+        animate background { duration: 160ms; }
+        VerticalLayout {
+            alignment: center;
+            spacing: 3px;
+            padding: 8px;
+            Text { text: root.name; color: on ? #ffffff : Theme.text; font-size: 14px; horizontal-alignment: center; overflow: elide; }
+            Text { text: root.note; color: on ? #ffffffcc : Theme.soft; font-size: 12px; horizontal-alignment: center; overflow: elide; }
+        }
+    }
+}
+
+export component BackLink inherits Tap {
+    ring: 15px;
+    height: 30px;
+    Rectangle {
+        border-radius: 15px;
+        background: root.pressed ? Theme.pill-hover : root.hover ? Theme.pill : Theme.tray;
+        animate background { duration: 140ms; }
+        HorizontalLayout {
+            padding-left: 8px;
+            padding-right: 14px;
+            spacing: 4px;
+            VerticalLayout { alignment: center; Icon { name: "back"; size: 16px; tint: root.hover ? Theme.text : Theme.soft; } }
+            Text { text: root.label; color: root.hover ? Theme.text : Theme.soft; font-size: 13px; vertical-alignment: center; }
+        }
+    }
+}
+
+export component Page inherits Scroller {
+    pad: 32px;
+    gap: 20px;
+    if Data.view.up != "": HorizontalLayout { alignment: start; BackLink { label: Data.view.up-name; clicked => { Data.open("page:" + Data.view.up); } } }
+    if Data.view.up == "": Rectangle { height: 0px; }
+    HorizontalLayout {
+        spacing: 24px;
+        Headline { width: min(600px, parent.width - 180px); lead: Data.view.lead; rest: Data.view.rest; }
+        Rectangle { horizontal-stretch: 1; }
+        if Data.view.link != "": VerticalLayout { alignment: end; OpenLink { label: "Open in Windows"; clicked => { Data.open(Data.view.link); } } }
+    }
+    if Data.view.id == "display" && Data.monitors.length > 1: Tray {
+        icon: "display";
+        title: "Your screens";
+        note: "Pick the one to change";
+        Rectangle {
+            height: 176px;
+            Rectangle {
+                width: 480px;
+                height: 136px;
+                for m[i] in Data.monitors: MonitorBox {
+                    x: m.x;
+                    y: m.y;
+                    width: m.w;
+                    height: m.h;
+                    name: m.name;
+                    note: m.note;
+                    on: i == Data.monitor;
+                    clicked => { Data.look-at(i); }
+                }
+            }
+        }
+    }
+    for g in Data.groups: Tray { icon: g.icon; title: g.title; note: g.note; Lines { lines: g.lines; } }
+}
+
+component Option {
+    in property <string> title;
+    in property <string> note;
+    in property <bool> on;
+    in property <bool> enabled: true;
+    callback flip(bool);
+    height: 62px;
+    HorizontalLayout {
+        padding-left: 14px;
+        padding-right: 14px;
+        spacing: 14px;
+        VerticalLayout {
+            alignment: center;
+            spacing: 2px;
+            horizontal-stretch: 1;
+            min-width: 0px;
+            opacity: enabled ? 1 : 0.5;
+            Text { text: title; color: Theme.text; font-size: 14px; overflow: elide; min-width: 0px; }
+            Text { text: note; color: Theme.soft; font-size: 12.5px; overflow: elide; min-width: 0px; }
+        }
+        VerticalLayout { alignment: center; Switch { enabled: root.enabled; opacity: root.enabled ? 1 : 0.5; label: title; on: root.on; clicked => { root.flip(!root.on); } } }
+    }
+}
+
+export component History inherits Scroller {
+    pad: 32px;
+    gap: 20px;
+    Headline { lead: Data.days-lead; rest: Data.days-rest; }
+    for d in Data.days: Tray {
+        title: d.title;
+        note: d.note;
+        for c[i] in d.items: ChangeRow { item: c; first: i == 0; last: i == d.items.length - 1; }
+    }
+    if Data.older > 0: HorizontalLayout { alignment: start; Button { label: "Show older changes"; arrow: false; clicked => { Data.more(); } } }
+    Tray {
+        title: "What gets kept";
+        note: "Only on this PC, for 90 days";
+        Option { title: "Keep a history"; note: "Settings, what they were, and when they changed"; on: Data.keeping; flip(on) => { Data.prefs(on, Data.levels); } }
+        Option { enabled: Data.keeping; title: "Volume and brightness too"; note: "These move all day, so they're left out unless you want them"; on: Data.levels; flip(on) => { Data.prefs(Data.keeping, on); } }
+        if Data.days.length > 0: HorizontalLayout {
+            padding: 12px;
+            padding-left: 14px;
+            alignment: start;
+            Button { label: "Clear history"; arrow: false; clicked => { Data.clear(); } }
+        }
+    }
+}
+
+export component Found inherits Scroller {
+    in property <string> query;
+    pad: 32px;
+    gap: 20px;
+    Headline { lead: Data.found.length > 0 ? "Here's what fits" : "Nothing fits"; rest: "“" + query + "”"; }
+    if Data.found.length > 0: Tray { Lines { lines: Data.found; } }
+    if Data.found.length == 0: Text { text: "Try a plain word, like sound, mouse, dark or screen."; color: Theme.soft; font-size: 14px; }
+}

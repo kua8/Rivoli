@@ -1,0 +1,111 @@
+import { Palette } from "parts.slint";
+
+export struct Skin { name: string, night: Palette, day: Palette }
+
+export enum Form { open, page, run, info, switch, slider, picker, tint, button }
+
+export struct Line {
+    key: string,
+    name: string,
+    note: string,
+    icon: string,
+    face: image,
+    form: Form,
+    on: bool,
+    at: float,
+    low: float,
+    high: float,
+    unit: string,
+    text: string,
+    options: [string],
+    pick: int,
+    act: string,
+    also: string,
+    beat: int,
+}
+
+export struct Change {
+    id: int,
+    name: string,
+    place: string,
+    icon: string,
+    face: image,
+    old: string,
+    new: string,
+    time: string,
+    by: string,
+    by-short: string,
+    mine: bool,
+    undo: bool,
+    state: string,
+}
+
+export struct Group { icon: string, title: string, note: string, lines: [Line] }
+
+export struct Side { id: string, icon: string, name: string }
+
+export struct View { id: string, up: string, up-name: string, side: string, icon: string, name: string, lead: string, rest: string, link: string }
+
+export struct Day { title: string, note: string, items: [Change] }
+
+export struct Monitor { name: string, note: string, x: length, y: length, w: length, h: length, main: bool }
+
+export struct Question { open: bool, title: string, note: string, yes: string, no: string, seconds: int, secret: bool, hide: bool, hint: string }
+
+export global Data {
+    in property <bool> ready;
+    in property <string> lead;
+    in property <string> rest;
+    in property <[Line]> home;
+    in property <View> view;
+    in property <[Group]> groups;
+    in property <[Side]> sides;
+    // Flips with every page, so each one starts at the top with its own headline.
+    in-out property <bool> odd;
+    in property <[Line]> found;
+    in property <[Change]> today;
+    in property <int> today-more;
+    in property <[Day]> days;
+    in property <int> older;
+    in property <string> days-lead;
+    in property <string> days-rest;
+    in property <[Monitor]> monitors;
+    in-out property <int> monitor;
+    in property <bool> keeping;
+    in property <bool> levels;
+    in property <string> status;
+    in property <string> speed;
+    in property <string> notice;
+    in property <string> notice-link;
+    in property <Question> question;
+    in-out property <string> secret;
+    in property <[color]> tints;
+    in property <[string]> tint-names;
+
+    in property <image> beam: @image-url("../assets/beam.png");
+    in property <image> glow;
+    in property <[Skin]> skins;
+    in property <int> skin;
+    in property <int> mode;
+    in property <string> version;
+    in property <string> details;
+    in property <[Line]> copy;
+    in property <[Line]> credits;
+    in property <[string]> license;
+    callback wear(look: int, mode: int);
+
+    callback flip(key: string, on: bool);
+    callback slide(key: string, at: float);
+    callback slid(key: string, at: float);
+    callback choose(key: string, pick: int);
+    callback open(key: string);
+    callback act(key: string, second: bool);
+    callback look-at(monitor: int);
+    callback search(text: string);
+    callback undo(id: int);
+    callback prefs(on: bool, levels: bool);
+    callback clear();
+    callback more();
+    callback answer(yes: bool);
+    callback dismiss();
+}

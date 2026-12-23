@@ -1,0 +1,299 @@
+use std::rc::Rc;
+use std::sync::atomic::{AtomicU64, Ordering};
+use std::time::Duration;
+
+use history::{By, Entry};
+use slint::platform::software_renderer::{MinimalSoftwareWindow, RepaintBufferType};
+use slint::platform::{Platform, PointerEventButton, WindowAdapter, WindowEvent};
+use slint::{LogicalPosition, PhysicalSize, Rgb8Pixel};
+
+use crate::work::{Ask, Picture, Shown};
+use crate::*;
+
+static CLOCK: AtomicU64 = AtomicU64::new(0);
+
+struct Offscreen(Rc<MinimalSoftwareWindow>);
+
+impl Platform for Offscreen {
+    fn create_window_adapter(&self) -> Result<Rc<dyn WindowAdapter>, slint::PlatformError> {
+        Ok(self.0.clone())
+    }
+    fn duration_since_start(&self) -> Duration {
+        Duration::from_millis(CLOCK.load(Ordering::Relaxed))
+    }
+}
+
+struct Stage {
+    window: Rc<MinimalSoftwareWindow>,
+    size: (u32, u32),
+    out: PathBuf,
+}
+
+impl Stage {
+    fn settle(&self) -> Vec<Rgb8Pixel> {
+        let mut px = vec![Rgb8Pixel::default(); (self.size.0 * self.size.1) as usize];
+        for _ in 0..30 {
+            CLOCK.fetch_add(100, Ordering::Relaxed);
+            slint::platform::update_timers_and_animations();
+            self.window.request_redraw();
+            self.window.draw_if_needed(|r| {
+                r.render(&mut px, self.size.0 as usize);
+            });
+        }
+        px
+    }
+    fn resize(&mut self, w: f32, h: f32, scale: f32) {
+        self.size = ((w * scale) as u32, (h * scale) as u32);
+        self.window.dispatch_event(WindowEvent::ScaleFactorChanged { scale_factor: scale });
+        self.window.set_size(PhysicalSize::new(self.size.0, self.size.1));
+        self.settle();
+    }
+    fn idle_redraws(&self) -> u32 {
+        let mut px = vec![Rgb8Pixel::default(); (self.size.0 * self.size.1) as usize];
+        let mut n = 0;
+        for _ in 0..500 {
+            CLOCK.fetch_add(10, Ordering::Relaxed);
+            slint::platform::update_timers_and_animations();
+            n += self.window.draw_if_needed(|r| {
+                r.render(&mut px, self.size.0 as usize);
+            }) as u32;
+        }
+        n
+    }
+    fn shot(&self, name: &str) {
+        let px = self.settle();
+        let file = std::fs::File::create(self.out.join(format!("{name}.png"))).unwrap();
+        let mut e = png::Encoder::new(file, self.size.0, self.size.1);
+        e.set_color(png::ColorType::Rgb);
+        let bytes: Vec<u8> = px.iter().flat_map(|p| [p.r, p.g, p.b]).collect();
+        e.write_header().unwrap().write_image_data(&bytes).unwrap();
+    }
+    fn click(&self, x: f32, y: f32) {
+        let (position, button) = (LogicalPosition::new(x, y), PointerEventButton::Left);
+        self.window.dispatch_event(WindowEvent::PointerMoved { position });
+        self.window.dispatch_event(WindowEvent::PointerPressed { position, button });
+        self.window.dispatch_event(WindowEvent::PointerReleased { position, button });
+        self.settle();
+    }
+    fn keys(&self, text: &str) {
+        for c in text.chars() {
+            self.window.dispatch_event(WindowEvent::KeyPressed { text: c.into() });
+            self.window.dispatch_event(WindowEvent::KeyReleased { text: c.into() });
+        }
+        self.settle();
+    }
+}
+
+fn values() -> Vec<Shown> {
+    let mut out = vec![];
+    for kind in settings::kinds() {
+        for v in settings::read(kind).unwrap_or_default() {
+            let part = v.key.split_once('|').unwrap().1.to_string();
+            out.push(Shown {
+                id: kind.id,
+                name: kind.name,
+                text: (kind.show)(&v.value),
+                control: (kind.control)(&part, &v.value),
+                words: kind.words,
+                link: kind.link,
+                level: kind.level,
+                key: v.key,
+                place: v.place,
+                value: v.value,
+            });
+        }
+    }
+    out
+}
+
+fn sample(values: &[Shown]) -> Vec<Entry> {
+    let made = [
+        ("app_dark", "off", "Off", By::Away, 60 * 60 * 24 * 3),
+        ("power_mode", "x", "Best power efficiency", By::Outside, 60 * 60 * 26),
+        ("pointer_speed", "8", "8", By::Outside, 60 * 60 * 25),
+        ("screen_timeout", "300", "5 minutes", By::Away, 400),
+        ("speaker", "x", "Speakers", By::Outside, 300),
+        ("scaling", "125", "125%", By::Rivoli, 200),
+        ("resolution", "1920x1080", "1920 × 1080", By::Rivoli, 150),
+        ("refresh_rate", "60", "60 Hz", By::Outside, 100),
+    ];
+    made.iter()
+        .enumerate()
+        .filter_map(|(i, (id, old, old_text, by, ago))| {
+            let v = values.iter().find(|v| v.id == *id)?;
+            Some(Entry {
+                id: i as i32 + 1,
+                at: work::now() - ago,
+                by: *by,
+                key: v.key.clone(),
+                name: v.name.into(),
+                place: v.place.clone(),
+                old: old.to_string(),
+                new: v.value.clone(),
+                old_text: old_text.to_string(),
+                new_text: if *id == "speaker" { "Headphones".into() } else { v.text.clone() },
+                undone: *id == "scaling",
+            })
+        })
+        .collect()
+}
+
+fn open() -> (App, Stage, Picture) {
+    let out = PathBuf::from(std::env::var("RIVOLI_SHOTS").expect("RIVOLI_SHOTS"));
+    let window = MinimalSoftwareWindow::new(RepaintBufferType::NewBuffer);
+    slint::platform::set_platform(Box::new(Offscreen(window.clone()))).unwrap();
+    settings::start_thread();
+    let ui = App::new().unwrap();
+    let (tell, _inbox) = channel();
+    view::prepare(&ui);
+    connect(&ui, tell);
+    ui.show().unwrap();
+    let values = values();
+    let full = Picture {
+        notice_link: "",
+        entries: sample(&values),
+        values,
+        screens: settings::display::screens().unwrap(),
+        prefs: Prefs { on: true, levels: false, look: 0, mode: 0 },
+        ask: None,
+        notice: None,
+        beat: 0,
+    };
+    view::take(&ui, full.clone());
+    (ui, Stage { window, size: (0, 0), out }, full)
+}
+
+#[test]
+#[ignore = "writes the pictures in docs/images"]
+fn draw_readme() {
+    let (ui, mut s, _) = open();
+    let theme = Theme::get(&ui);
+    s.resize(900., 600., 1.5);
+    for (page, dark, name) in [("home", true, "home-dark"), ("home", false, "home-light"), ("history", true, "history")] {
+        theme.set_dark(dark);
+        view::turn(&ui, page);
+        s.shot(name);
+    }
+    s.resize(1120., 760., 1.);
+    theme.set_dark(true);
+    view::turn(&ui, "skin");
+    s.shot("looks");
+}
+
+#[test]
+#[ignore = "reads this PC's settings and writes pictures"]
+fn draw_every_screen() {
+    let (ui, mut s, full) = open();
+    let theme = Theme::get(&ui);
+    for (tag, w, h, scale) in [("", 1120., 760., 1.), ("-small", 900., 600., 1.), ("-150", 900., 600., 1.5), ("-200", 900., 600., 2.)] {
+        s.resize(w, h, scale);
+        for dark in [true, false] {
+            theme.set_dark(dark);
+            let tag = format!("{}{tag}", if dark { "dark" } else { "light" });
+            let some = ["home", "display", "history", "system", "sound", "mouse", "personalization", "network", "devices", "installed", "rivoli", "skin", "themes"];
+            let all: Vec<&str> = pages::PAGES.iter().map(|p| p.id).collect();
+            for page in [
+                "network",
+                "installed",
+                "devices",
+                "storage",
+                "update",
+                "fonts",
+                "keyboards",
+                "features",
+                "about",
+                "time",
+                "startup",
+                "captions",
+                "languages",
+                "sound",
+                "touchpad",
+                "pen",
+                "cameras",
+                "cards",
+                "themes",
+                "accounts",
+                "apps",
+            ] {
+                view::turn(&ui, page);
+                for list in view::wanted() {
+                    view::got(&ui, list, settings::things::load(list));
+                }
+            }
+            view::stated(&ui, settings::states());
+            for page in &all {
+                view::turn(&ui, page);
+            }
+            let (keys, t) = (view::wanted_faces(), std::time::Instant::now());
+            let n = keys.len();
+            let mut none = vec![];
+            let mut found = vec![];
+            for key in keys {
+                match settings::faces::find(&key, (32. * scale) as u32) {
+                    Some(f) => found.push((key, f)),
+                    None => none.push(key),
+                }
+            }
+            println!("{n} icons in {:?}, none for {none:#?}", t.elapsed());
+            view::faced(&ui, found);
+            for page in if w > 1000. { all } else { some.to_vec() } {
+                view::turn(&ui, page);
+                s.shot(&format!("{page}-{tag}"));
+                assert_eq!(s.idle_redraws(), 0, "{page} keeps redrawing");
+            }
+        }
+    }
+    s.resize(1120., 760., 1.);
+    for look in 0..8 {
+        view::take(&ui, Picture { prefs: Prefs { look, ..full.prefs }, ..full.clone() });
+        for dark in [true, false] {
+            theme.set_dark(dark);
+            for page in ["home", "sound", "skin", "rivoli"] {
+                view::turn(&ui, page);
+                s.shot(&format!("look{look}-{page}-{}", if dark { "dark" } else { "light" }));
+            }
+        }
+    }
+    view::take(&ui, full.clone());
+    theme.set_dark(true);
+    s.resize(1120., 1500., 1.);
+    for page in ["installed", "startup", "notifications", "permissions", "sound", "display", "display", "languages", "rivoli", "accounts", "apps", "privacy", "access", "network"] {
+        view::turn(&ui, page);
+        s.shot(&format!("tall-{page}"));
+    }
+    s.resize(1120., 760., 1.);
+    view::take(&ui, Picture { entries: vec![], ..full.clone() });
+    view::turn(&ui, "home");
+    s.shot("home-empty");
+    view::turn(&ui, "history");
+    s.shot("history-empty");
+    view::turn(&ui, "sound");
+    s.settle();
+    s.click(940., 283.);
+    s.shot("list");
+    s.keys("\u{1b}");
+    for i in 0..16 {
+        s.keys("\t");
+        if [1, 13, 14, 15].contains(&i) {
+            s.shot(&format!("focus-{i}"));
+        }
+    }
+    let ask = Some(Ask::Keep { name: "Refresh rate".into(), text: "144 Hz".into() });
+    view::take(
+        &ui,
+        Picture {
+            ask,
+            notice_link: "ms-settings:sound",
+            notice: Some("Default speaker wasn't changed. Windows kept it at FxSound Speakers. Another app may have changed it straight back.".into()),
+            ..full.clone()
+        },
+    );
+    s.shot("ask");
+    view::take(&ui, full);
+    Data::get(&ui).set_notice("".into());
+    s.click(500., 32.);
+    s.keys("screen");
+    s.shot("search");
+    s.keys("zz");
+    s.shot("search-none");
+}

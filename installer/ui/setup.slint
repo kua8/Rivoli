@@ -1,0 +1,194 @@
+import "../../app/assets/PMText.ttf";
+import "../../app/assets/PMTextBold.ttf";
+import "../../app/assets/PMDisplay.ttf";
+import { Palette, Theme, Button, Look, Light, Switch, Headline } from "../../app/ui/parts.slint";
+export { Palette, Theme }
+
+export enum Stage { ready, busy, done, failed }
+
+component Shape inherits Path {
+    width: 100%;
+    height: 100%;
+    viewbox-width: 512;
+    viewbox-height: 512;
+}
+
+component Mark {
+    in property <float> at;
+    in property <float> whole;
+    in property <float> clock;
+    property <float> t1: max(0, min(1, (clock - 100) / 550));
+    property <float> t2: max(0, min(1, (clock - 450) / 450));
+    property <float> hop: max(0, min(1, (clock - 1150) / 500));
+    property <float> grow: 1 + 2.4 * pow(t1 - 1, 3) + 1.4 * pow(t1 - 1, 2);
+    property <float> rise: 1 - pow(1 - t2, 3);
+    property <float> knob: max(0, min(1, at + (at < 0.5 ? 1 : -1) * 0.14 * sin(hop * 180deg)));
+    property <color> off: #4a4e5c;
+    property <color> on: #4358ff;
+
+    pure function n(v: float) -> string { return round(v * 10) / 10; }
+    pure function px(v: float) -> string { return n(56 + (v - 56) * grow); }
+    pure function py(v: float) -> string { return n(152 + (v - 152) * grow); }
+    pure function track(to: float) -> string {
+        return "M" + px(96) + " " + py(48) + "H" + px(to) + "A" + n(104 * grow) + " " + n(104 * grow) + " 0 0 1 " + px(to) + " " + py(256)
+            + "H" + px(56) + "V" + py(88) + "A" + n(40 * grow) + " " + n(40 * grow) + " 0 0 1 " + px(96) + " " + py(48) + "Z";
+    }
+    pure function leg(s: float) -> string {
+        return "M264 272A" + n(200 * s) + " " + n(192 * s) + " 0 0 1 " + n(264 + 200 * s) + " " + n(272 + 192 * s) + "H" + n(264 + 40 * s)
+            + "A" + n(40 * s) + " " + n(40 * s) + " 0 0 1 264 " + n(272 + 152 * s) + "Z";
+    }
+    property <float> foot: 272 + 192 * rise;
+    property <float> turn: min(40, 96 * rise);
+
+    if t1 > 0.02 && knob < 0.995: Shape { fill: off; commands: track(360); }
+    if t1 > 0.02 && at > 0: Shape { fill: on; opacity: min(1, at * 9); commands: track(160 + 200 * knob); }
+    Shape {
+        property <float> x0: 160 + 200 * knob;
+        opacity: max(0, min(1, (clock - 400) / 200));
+        fill: #ffffff;
+        commands: "M" + n(x0) + " 84A68 68 0 1 1 " + n(x0) + " 220A68 68 0 1 1 " + n(x0) + " 84Z";
+    }
+    if rise > 0.02: Shape {
+        fill: off.mix(on, 1 - max(0, min(1, (at - 0.35) * 2.5)));
+        commands: "M56 272H248V" + n(foot - turn) + "A" + n(turn) + " " + n(turn) + " 0 0 1 " + n(248 - turn) + " " + n(foot)
+            + "H" + n(56 + turn) + "A" + n(turn) + " " + n(turn) + " 0 0 1 56 " + n(foot - turn) + "Z";
+    }
+    if whole > 0.02 && t2 > 0.02: Shape { fill: #ff6a55; commands: leg(whole * min(1, rise)); }
+}
+
+component Rise inherits Rectangle {
+    in property <duration> after;
+    property <float> on: 0;
+    init => { on = 1; }
+    animate on { delay: Theme.motion ? after : 0ms; duration: Theme.motion ? 420ms : 0ms; easing: cubic-bezier(0.16, 1, 0.3, 1); }
+    inner := Rectangle {
+        y: (1 - on) * 12px;
+        width: 100%;
+        height: 100%;
+        opacity: on;
+        @children
+    }
+}
+
+export component Setup inherits Window {
+    title: "Rivoli Setup";
+    icon: @image-url("../../app/assets/logo.png");
+    no-frame: true;
+    width: 820px;
+    height: 520px;
+    background: #000000;
+    default-font-family: "PM Text";
+    default-font-size: 14px;
+
+    in property <Stage> stage;
+    in property <bool> removing;
+    in property <string> lead;
+    in property <string> rest;
+    in property <string> note;
+    in property <string> step;
+    in property <string> main;
+    in property <string> other;
+    in property <string> option-text;
+    in-out property <bool> option;
+    in property <float> power;
+    in property <bool> whole;
+    callback go();
+    callback quit();
+    callback minimize();
+    callback finished(ok: bool, plain: string, detail: string);
+
+    property <float> clock;
+    property <float> poke: grab.has-hover && stage == Stage.ready ? (removing ? -0.09 : 0.09) : 0;
+    property <float> at: power + poke;
+    property <float> full: whole ? 1 : 0;
+    property <float> light: min(1, 0.6 * max(0, power-now) + 0.4 * min(1, full));
+    property <float> power-now: power;
+    init => { clock = 1800; }
+    animate clock { duration: Theme.motion ? 1.8s : 0ms; }
+    animate at, power-now { duration: Theme.motion ? 420ms : 0ms; easing: cubic-bezier(0.3, 0.7, 0.2, 1); }
+    animate full { duration: Theme.motion ? 620ms : 0ms; easing: ease-out-back; }
+    forward-focus: keys;
+
+    Image { width: 100%; height: 100%; image-fit: fill; image-rendering: smooth; source: @image-url("../assets/beam.png"); opacity: (0.3 + 0.7 * light) * min(1, clock / 700); }
+
+    WindowMoveArea { height: 64px; y: 0px; }
+    Text { x: 40px; y: 22px; height: 20px; text: "rivoli"; color: #ffffff; font-size: 15px; vertical-alignment: center; }
+
+    keys := FocusScope {
+        focus-on-click: false;
+        focus-on-tab-navigation: false;
+        key-pressed(e) => {
+            if e.text == Key.Escape { root.quit(); return accept; }
+            if e.text == "\n" && !(root.removing && root.stage == Stage.ready) { root.go(); return accept; }
+            reject
+        }
+
+        lights := Rectangle {
+            x: root.width - self.width - 18px;
+            y: 18px;
+            width: 44px;
+            height: 28px;
+            property <bool> show: a.hover || b.hover;
+            a := Light { x: 0px; label: "Minimize"; tint: #febc2e; show: lights.show; mark: "M0.6 3L5.4 3"; clicked => { root.minimize(); } }
+            b := Light { x: 22px; label: "Close"; tint: #ff5f57; enabled: root.stage != Stage.busy; opacity: self.enabled ? 1 : 0.35; show: lights.show; mark: "M1 1L5 5M5 1L1 5"; clicked => { root.quit(); } }
+        }
+
+        mark := Rectangle {
+            x: 486px;
+            y: 120px;
+            width: 280px;
+            height: 280px;
+            Mark { width: 100%; height: 100%; at: max(0, min(1, root.at)); whole: root.full; clock: root.clock; }
+            grab := TouchArea {
+                x: 280px * 56 / 512;
+                y: 280px * 48 / 512;
+                width: 280px * 408 / 512;
+                height: 280px * 208 / 512;
+                enabled: root.stage == Stage.ready;
+                mouse-cursor: pointer;
+                clicked => { root.go(); }
+            }
+        }
+
+
+        for shown in [root.stage]: Rectangle {
+            x: 40px;
+            y: 0px;
+            width: 410px;
+            height: root.height;
+            words := VerticalLayout {
+                y: 122px;
+                width: 100%;
+                spacing: 16px;
+                alignment: start;
+                Headline { lead: root.lead; rest: root.rest; size: 40px; ink: #ffffff; faint: #a3a8b8; }
+                if shown != Stage.busy: Rise { after: 260ms; height: said.preferred-height; said := Text { width: 100%; text: root.note; color: #a3a8b8; font-size: 15px; wrap: word-wrap; } }
+                if shown == Stage.busy: Text { height: 20px; text: root.step; color: #a3a8b8; font-size: 15px; }
+            }
+            if shown == Stage.ready: Rise {
+                x: -3px;
+                y: 366px;
+                height: 28px;
+                after: 340ms;
+                HorizontalLayout {
+                    spacing: 12px;
+                    alignment: start;
+                    Switch { label: root.option-text; on: root.option; clicked => { root.option = !root.option; } }
+                    Text { text: root.option-text; color: #ffffff; font-size: 14px; vertical-alignment: center; }
+                }
+            }
+            if shown != Stage.busy: Rise {
+                x: 0px;
+                y: 424px;
+                height: 44px;
+                after: 420ms;
+                HorizontalLayout {
+                    spacing: 10px;
+                    alignment: start;
+                    Button { look: Look.light; height: 44px; label: root.main; arrow: !(root.removing) && shown != Stage.failed; clicked => { root.go(); } }
+                    if root.other != "": Button { height: 44px; arrow: false; label: root.other; clicked => { root.quit(); } }
+                }
+            }
+        }
+    }
+}

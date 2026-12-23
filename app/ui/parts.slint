@@ -1,0 +1,508 @@
+import { Icons } from "icons.slint";
+
+export struct Palette { bg: color, rim: color, tray: color, card: color, lift: color, pill: color, pill-hover: color, line: color, text: color, soft: color, blue: color, blue-wash: color }
+
+export global Theme {
+    in-out property <bool> dark: true;
+    in property <bool> motion: true;
+    in property <length> tall: 740px;
+    pure callback words(string) -> [string];
+    in property <Palette> night;
+    in property <Palette> day;
+    property <Palette> now: dark ? night : day;
+    out property <color> bg: now.bg;
+    out property <color> rim: now.rim;
+    out property <color> tray: now.tray;
+    out property <color> card: now.card;
+    out property <color> lift: now.lift;
+    out property <color> pill: now.pill;
+    out property <color> pill-hover: now.pill-hover;
+    out property <color> line: now.line;
+    out property <color> text: now.text;
+    out property <color> soft: now.soft;
+    out property <color> blue: now.blue;
+    out property <color> blue-wash: now.blue-wash;
+    out property <color> green: dark ? #2fd07f : #12a45c;
+    out property <color> amber: dark ? #ffb224 : #d97706;
+}
+
+component Shape inherits Path {
+    width: 100%;
+    height: 100%;
+    viewbox-width: 24;
+    viewbox-height: 24;
+    stroke-line-cap: round;
+}
+
+export component Icon {
+    in property <string> name;
+    in property <color> tint: Theme.text;
+    in property <length> size: 18px;
+    property <color> faint: tint.transparentize(0.64);
+    width: size;
+    height: size;
+    if Icons.haze(name) != "": Shape { commands: Icons.haze(name); fill: faint; }
+    if Icons.trace(name) != "": Shape { commands: Icons.trace(name); stroke: faint; stroke-width: size / 24 * 2; }
+    if Icons.solid(name) != "": Shape { commands: Icons.solid(name); fill: tint; }
+    if Icons.line(name) != "": Shape { commands: Icons.line(name); stroke: tint; stroke-width: size / 24 * 2; }
+}
+
+export component Logo {
+    in property <length> size: 24px;
+    width: size;
+    height: size;
+    Path { width: 100%; height: 100%; viewbox-width: 16; viewbox-height: 16; fill: #4358ff; commands: "M2 1H11.5A3.5 3.5 0 0 1 11.5 8H1V2A1 1 0 0 1 2 1Z"; }
+    Path { width: 100%; height: 100%; viewbox-width: 16; viewbox-height: 16; fill: #ffffff; commands: "M11.5 2.4A2.1 2.1 0 1 1 11.5 6.6A2.1 2.1 0 1 1 11.5 2.4Z"; }
+    Path { width: 100%; height: 100%; viewbox-width: 16; viewbox-height: 16; fill: #4358ff; commands: "M1 9H7V14A1 1 0 0 1 6 15H2A1 1 0 0 1 1 14Z"; }
+    Path { width: 100%; height: 100%; viewbox-width: 16; viewbox-height: 16; fill: #ff6a55; commands: "M8 9A7 6 0 0 1 15 15H9A1 1 0 0 1 8 14Z"; }
+}
+
+export component Arrow {
+    in property <bool> out;
+    in property <brush> tint: Theme.soft;
+    in property <bool> nudge;
+    width: 14px;
+    height: 12px;
+    Path {
+        x: nudge ? 3px : 0px;
+        y: root.out && nudge ? -2px : 0px;
+        animate x, y { duration: 160ms; easing: ease-out; }
+        width: 11px;
+        height: 11px;
+        viewbox-width: 11;
+        viewbox-height: 11;
+        stroke: tint;
+        stroke-width: 1.3px;
+        stroke-line-cap: round;
+        commands: root.out ? "M2 9L9 2M3.5 2L9 2L9 7.5" : "M1 5.5L10 5.5M6 1.5L10 5.5L6 9.5";
+    }
+}
+
+export component Ring inherits Path {
+    in property <length> round;
+    property <float> w: self.width / 1px;
+    property <float> h: self.height / 1px;
+    property <float> r: max(1, min(round, min(self.width, self.height) / 2) / 1px);
+    property <string> bend: "A" + (r - 1) + " " + (r - 1) + " 0 0 1 ";
+    width: 100%;
+    height: 100%;
+    viewbox-width: w;
+    viewbox-height: h;
+    stroke: Theme.blue;
+    stroke-width: 2px;
+    commands: "M" + r + " 1H" + (w - r) + bend + (w - 1) + " " + r + "V" + (h - r) + bend + (w - r) + " " + (h - 1)
+        + "H" + r + bend + "1 " + (h - r) + "V" + r + bend + r + " 1Z";
+}
+
+export component Tap {
+    in property <bool> enabled: true;
+    in property <string> label;
+    in property <length> ring: 12px;
+    out property <bool> hover: touch.has-hover && enabled;
+    out property <bool> pressed: touch.pressed;
+    callback clicked;
+    accessible-role: button;
+    accessible-label: label;
+    accessible-enabled: enabled;
+    accessible-action-default => { if enabled { clicked(); } }
+    keys := FocusScope {
+        enabled: root.enabled;
+        focus-on-click: false;
+        key-pressed(e) => {
+            if e.text == " " || e.text == "\n" {
+                root.clicked();
+                return accept;
+            }
+            reject
+        }
+    }
+    touch := TouchArea {
+        enabled: root.enabled;
+        mouse-cursor: pointer;
+        clicked => { root.clicked(); }
+    }
+    @children
+    if keys.has-focus: Ring { round: root.ring; }
+}
+
+export enum Look { solid, quiet, light }
+
+export component Button inherits Tap {
+    in property <Look> look: Look.quiet;
+    in property <bool> arrow: true;
+    in property <bool> done;
+    property <color> face: look == Look.solid ? (root.hover ? Theme.blue : Theme.text)
+        : look == Look.light ? (root.hover ? #dfe4ff : #ffffff)
+        : (root.hover ? Theme.pill-hover : Theme.pill);
+    property <color> ink: look == Look.solid ? (root.hover ? #ffffff : Theme.bg) : look == Look.light ? #08090c : Theme.text;
+    ring: self.height / 2;
+    height: 40px;
+    horizontal-stretch: 0;
+    vertical-stretch: 0;
+    opacity: root.enabled ? 1 : 0.55;
+    Rectangle {
+        border-radius: self.height / 2;
+        background: root.pressed ? face.darker(20%) : face;
+        animate background { duration: 150ms; easing: ease-out; }
+        HorizontalLayout {
+            padding-left: 20px;
+            padding-right: root.arrow ? 16px : 20px;
+            spacing: 8px;
+            alignment: center;
+            if done: VerticalLayout {
+                alignment: center;
+                Path { width: 11px; height: 9px; viewbox-width: 11; viewbox-height: 9; stroke: ink; stroke-width: 1.8px; stroke-line-cap: round; commands: "M1 4.8L4 7.8L10 1.2"; }
+            }
+            Text { text: root.label; color: ink; font-size: 14px; vertical-alignment: center; }
+            if root.arrow: VerticalLayout { alignment: center; Arrow { tint: ink; nudge: root.hover; } }
+        }
+    }
+}
+
+component Word inherits Rectangle {
+    in property <string> word;
+    in property <length> size;
+    in property <color> ink;
+    in property <float> at;
+    property <float> on: 1 - pow(1 - max(0, min(1, at / 480)), 3);
+    width: face.preferred-width;
+    height: round(size * 1.14 / 1px) * 1px;
+    face := Text {
+        x: 0px;
+        y: (1 - on) * size * 0.4;
+        height: parent.height;
+        vertical-alignment: center;
+        opacity: on;
+        text: word;
+        color: ink;
+        font-family: "PM Display";
+        font-size: size;
+        letter-spacing: -0.9px;
+    }
+}
+
+export component Headline {
+    in property <string> lead;
+    in property <string> rest;
+    in property <length> size: 36px;
+    in property <color> ink: Theme.text;
+    in property <color> faint: Theme.soft;
+    property <[string]> first: Theme.words(lead);
+    property <[string]> second: Theme.words(rest);
+    property <float> clock;
+    init => { clock = 1500; }
+    animate clock { duration: Theme.motion ? 1.5s : 0ms; }
+    vertical-stretch: 0;
+    accessible-role: text;
+    accessible-label: lead + " " + rest;
+    FlexboxLayout {
+        flex-direction: row;
+        flex-wrap: wrap;
+        spacing-horizontal: round(size * 0.2 / 1px) * 1px;
+        spacing-vertical: 0px;
+        for w[i] in first: Word { word: w; size: root.size; ink: root.ink; at: root.clock - i * 45; }
+        for w[i] in second: Word { word: w; size: root.size; ink: root.faint; at: root.clock - (first.length + i) * 45; }
+    }
+}
+
+export component Scroller {
+    in property <length> gutter: 14px;
+    in property <length> pad;
+    in property <length> inset: 4px;
+    in property <length> gap;
+    in property <length> widest: 1000px;
+    public function top() { flick.content-y = 0px; }
+    min-height: 60px;
+    preferred-height: 100px;
+    vertical-stretch: 1;
+    flick := Flickable {
+        x: 0px;
+        width: root.width - gutter;
+        height: root.height;
+        interactive: false;
+        content-width: self.width;
+        content-height: max(self.height, column.preferred-height);
+        column := VerticalLayout {
+            x: (flick.width - self.width) / 2;
+            width: min(flick.width, root.widest);
+            padding: root.pad;
+            padding-top: root.pad / 2;
+            spacing: root.gap;
+            alignment: start;
+            @children
+        }
+    }
+    if flick.content-height > flick.height + 1px: Rectangle {
+        x: root.width - 10px;
+        width: 10px;
+        property <length> room: root.height - 2 * inset;
+        property <length> size: max(36px, room * (flick.height / flick.content-height));
+        property <length> travel: flick.content-height - flick.height;
+        property <length> from;
+        thumb := Rectangle {
+            x: 3px;
+            width: grab.has-hover || grab.pressed ? 6px : 4px;
+            y: inset + (room - size) * (-flick.content-y / travel);
+            height: size;
+            border-radius: self.width / 2;
+            background: grab.has-hover || grab.pressed ? Theme.soft : Theme.pill-hover;
+            animate background, width { duration: 140ms; }
+        }
+        grab := TouchArea {
+            y: thumb.y;
+            height: thumb.height;
+            pointer-event(e) => { if e.kind == PointerEventKind.down { from = flick.content-y; } }
+            moved => {
+                flick.content-y = min(0px, max(-travel,
+                    flick.content-y - (self.mouse-y - self.pressed-y) * (travel / max(1px, room - size))));
+            }
+        }
+    }
+}
+
+export component Light inherits Tap {
+    in property <color> tint;
+    in property <bool> show;
+    in property <string> mark;
+    width: 22px;
+    height: 28px;
+    ring: 11px;
+    Rectangle {
+        width: 14px; height: 14px; border-radius: 7px;
+        background: root.pressed ? tint.darker(25%) : tint;
+        Path { visible: show; width: 6px; height: 6px; viewbox-width: 6; viewbox-height: 6; stroke: #00000099; stroke-width: 1.4px; stroke-line-cap: round; commands: mark; }
+    }
+}
+
+export component Switch inherits Tap {
+    in property <bool> on;
+    accessible-role: switch;
+    accessible-checkable: true;
+    accessible-checked: on;
+    ring: 13px;
+    width: 46px;
+    height: 28px;
+    Rectangle {
+        width: 40px;
+        height: 24px;
+        border-radius: 12px;
+        background: on ? (root.hover ? Theme.blue.brighter(12%) : Theme.blue) : root.hover ? Theme.soft.with-alpha(0.55) : Theme.dark ? Theme.pill-hover : Theme.pill-hover.darker(6%);
+        animate background { duration: 180ms; }
+        Rectangle {
+            x: on ? parent.width - self.width - 3px : 3px;
+            y: 3px;
+            width: root.pressed ? 21px : 18px;
+            height: 18px;
+            border-radius: 9px;
+            background: #ffffff;
+            animate x, width { duration: Theme.motion ? 220ms : 0ms; easing: cubic-bezier(0.2, 0.8, 0.2, 1); }
+        }
+    }
+}
+
+export component Slider {
+    in property <string> label;
+    in property <float> at;
+    in property <float> low;
+    in property <float> high: 100;
+    in property <int> beat;
+    out property <float> shown: at;
+    out property <bool> busy: touch.pressed || hush.running;
+    callback slide(float);
+    callback slid(float);
+    property <float> part: (shown - low) / max(1, high - low);
+    property <float> step: max(1, round((high - low) / 50));
+    changed at => { if !busy { shown = at; } }
+    changed beat => { if !busy { shown = at; } }
+    function to(v: float) {
+        shown = max(low, min(high, round(v)));
+        root.slide(shown);
+    }
+    function nudge(by: float) {
+        to(shown + by);
+        hush.running = false;
+        hush.running = true;
+    }
+    min-width: 120px;
+    height: 34px;
+    accessible-role: slider;
+    accessible-label: label;
+    accessible-value: shown;
+    accessible-value-minimum: low;
+    accessible-value-maximum: high;
+    accessible-value-step: step;
+    accessible-action-increment => { nudge(step); }
+    accessible-action-decrement => { nudge(-step); }
+    hush := Timer { interval: 600ms; running: false; triggered => { self.running = false; root.slid(shown); } }
+    keys := FocusScope {
+        focus-on-click: false;
+        key-pressed(e) => {
+            if e.text == Key.LeftArrow || e.text == Key.DownArrow { nudge(-step); return accept; }
+            if e.text == Key.RightArrow || e.text == Key.UpArrow { nudge(step); return accept; }
+            if e.text == Key.Home { nudge(low - high); return accept; }
+            if e.text == Key.End { nudge(high - low); return accept; }
+            reject
+        }
+    }
+    touch := TouchArea {
+        mouse-cursor: ew-resize;
+        function follow() { root.to(low + (high - low) * max(0, min(1, (self.mouse-x - 11px) / (root.width - 22px)))); }
+        pointer-event(e) => {
+            if e.button != PointerEventButton.left { return; }
+            if e.kind == PointerEventKind.down { self.follow(); }
+            if e.kind == PointerEventKind.up { root.slid(shown); }
+            if e.kind == PointerEventKind.cancel { root.slid(shown); }
+        }
+        moved => { self.follow(); }
+    }
+    Rectangle {
+        height: 6px;
+        border-radius: 3px;
+        background: Theme.dark ? #2c2c31 : #e5e7eb;
+        Rectangle { x: 0px; width: knob.x + 11px; border-radius: 3px; background: Theme.blue; }
+    }
+    knob := Rectangle {
+        x: (root.width - 22px) * max(0, min(1, part));
+        width: 22px;
+        height: 22px;
+        border-radius: 11px;
+        background: Theme.card;
+        Rectangle {
+            property <length> size: touch.pressed ? 18px : touch.has-hover ? 16px : 14px;
+            width: size;
+            height: size;
+            border-radius: size / 2;
+            background: Theme.text;
+            animate size { duration: Theme.motion ? 120ms : 0ms; }
+        }
+    }
+    if keys.has-focus: Ring { x: -6px; width: root.width + 12px; round: 17px; }
+}
+
+component Choice inherits Tap {
+    in property <bool> on;
+    in property <bool> near;
+    height: 34px;
+    ring: 12px;
+    Rectangle {
+        border-radius: 12px;
+        background: root.pressed ? Theme.pill-hover : root.hover || near ? Theme.pill : Theme.pill.with-alpha(0);
+        HorizontalLayout {
+            padding-left: 12px;
+            padding-right: 10px;
+            spacing: 8px;
+            Text { text: root.label; color: on ? Theme.text : Theme.soft; font-size: 13.5px; vertical-alignment: center; overflow: elide; horizontal-stretch: 1; min-width: 0px; }
+            VerticalLayout { alignment: center; Icon { name: "check"; size: 15px; tint: on ? Theme.blue : Theme.blue.with-alpha(0); } }
+        }
+    }
+}
+
+export component Picker inherits Tap {
+    in property <string> text;
+    in property <[string]> options;
+    in property <int> pick;
+    property <length> room: min(8, options.length) * 34px + 12px;
+    property <bool> above: root.absolute-position.y + root.height + 6px + room > Theme.tall - 12px;
+    callback choose(int);
+    ring: 18px;
+    height: 36px;
+    horizontal-stretch: 0;
+    clicked => { list.show(); }
+    Rectangle {
+        border-radius: 18px;
+        background: root.pressed ? Theme.pill.darker(15%) : root.hover ? Theme.pill-hover : Theme.pill;
+        animate background { duration: 140ms; }
+        HorizontalLayout {
+            padding-left: 14px;
+            padding-right: 9px;
+            spacing: 6px;
+            Text { text: root.text; color: Theme.text; font-size: 13.5px; vertical-alignment: center; overflow: elide; horizontal-stretch: 1; min-width: 0px; }
+            VerticalLayout { alignment: center; Icon { name: "down"; size: 16px; tint: Theme.soft; } }
+        }
+    }
+    list := PopupWindow {
+        x: min(0px, root.width - self.width);
+        y: above ? -room - 6px : root.height + 6px;
+        width: max(root.width, root.text.character-count > 24 ? 330px : 200px);
+        height: room;
+        close-policy: close-on-click-outside;
+        forward-focus: move;
+        sheet := Rectangle {
+            border-radius: 18px;
+            background: Theme.pill-hover;
+            Rectangle { x: 2px; y: 2px; width: parent.width - 4px; height: parent.height - 4px; border-radius: 16px; background: Theme.card; }
+            property <int> near: pick;
+            function show(i: int) {
+                near = max(0, min(options.length - 1, i));
+                flick.content-y = min(0px, max(flick.height - flick.content-height, -(near * 34px) + flick.height / 2 - 17px));
+            }
+            move := FocusScope {
+                key-pressed(e) => {
+                    if e.text == Key.DownArrow { sheet.show(sheet.near + 1); return accept; }
+                    if e.text == Key.UpArrow { sheet.show(sheet.near - 1); return accept; }
+                    if e.text == Key.Escape { list.close(); return accept; }
+                    if e.text == "\n" || e.text == " " {
+                        root.choose(sheet.near);
+                        list.close();
+                        return accept;
+                    }
+                    reject
+                }
+            }
+            flick := Flickable {
+                x: 6px;
+                y: 6px;
+                width: parent.width - 12px;
+                height: parent.height - 12px;
+                interactive: false;
+                content-width: self.width;
+                content-height: options.length * 34px;
+                init => { sheet.show(pick); }
+                for o[i] in options: Choice {
+                    x: 0px;
+                    y: i * 34px;
+                    width: flick.width;
+                    label: o;
+                    on: i == pick;
+                    near: i == sheet.near;
+                    clicked => { root.choose(i); list.close(); }
+                }
+            }
+            if options.length > 8: Rectangle {
+                x: parent.width - 5px;
+                y: 8px + (parent.height - 16px - self.height) * (-flick.content-y / max(1px, flick.content-height - flick.height));
+                width: 3px;
+                height: (parent.height - 16px) * 8 / options.length;
+                border-radius: 1.5px;
+                background: Theme.pill-hover;
+            }
+        }
+    }
+}
+
+export component Tray inherits Rectangle {
+    in property <string> icon;
+    in property <string> title;
+    in property <string> note;
+    background: Theme.tray;
+    border-radius: 28px;
+    vertical-stretch: 0;
+    VerticalLayout {
+        padding: 6px;
+        if title != "": HorizontalLayout {
+            height: 48px;
+            padding-left: 20px;
+            padding-right: 20px;
+            spacing: 10px;
+            if icon != "": VerticalLayout { alignment: center; Icon { name: root.icon; size: 18px; } }
+            Text { text: title; color: Theme.text; font-size: 14.5px; vertical-alignment: center; horizontal-stretch: 0; }
+            if note != "": VerticalLayout { alignment: center; Arrow { tint: Theme.soft.with-alpha(0.6); } }
+            Text { text: note; color: Theme.soft; font-size: 13px; vertical-alignment: center; overflow: elide; horizontal-stretch: 1; min-width: 0px; }
+        }
+        Rectangle {
+            background: Theme.card;
+            border-radius: 22px;
+            VerticalLayout { padding: 6px; @children }
+        }
+    }
+}
