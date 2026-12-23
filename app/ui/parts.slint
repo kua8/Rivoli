@@ -6,7 +6,7 @@ export global Theme {
     in-out property <bool> dark: true;
     in property <bool> motion: true;
     in property <length> tall: 740px;
-    pure callback words(string) -> [string];
+    pure callback words(string, int) -> [string];
     in property <Palette> night;
     in property <Palette> day;
     property <Palette> now: dark ? night : day;
@@ -24,6 +24,17 @@ export global Theme {
     out property <color> blue-wash: now.blue-wash;
     out property <color> green: dark ? #2fd07f : #12a45c;
     out property <color> amber: dark ? #ffb224 : #d97706;
+}
+
+export global Words {
+    in-out property <int> turn;
+    in property <bool> tight;
+    in property <bool> wide;
+    in property <string> text-font: "PM Text";
+    in property <string> head-font: "PM Display";
+    pure callback t(string, int) -> string;
+    t(text, turn) => { text }
+    public pure function s(text: string) -> string { t(text, turn) }
 }
 
 component Shape inherits Path {
@@ -80,18 +91,37 @@ export component Arrow {
 
 export component Ring inherits Path {
     in property <length> round;
-    property <float> w: self.width / 1px;
-    property <float> h: self.height / 1px;
-    property <float> r: max(1, min(round, min(self.width, self.height) / 2) / 1px);
-    property <string> bend: "A" + (r - 1) + " " + (r - 1) + " 0 0 1 ";
+    in property <length> thick: 2px;
+    in property <brush> tint: Theme.blue;
+    // Half-covered pixels look too dark on black and too strong on white, so curves get a little more or less.
+    in property <float> lift: Theme.dark ? 0.46 : -0.19;
+    property <physical-length> px: self.absolute-position.x;
+    property <physical-length> py: self.absolute-position.y;
+    property <physical-length> pw: self.width;
+    property <physical-length> ph: self.height;
+    property <physical-length> pr: round;
+    property <physical-length> pt: thick;
+    property <float> ax: px / 1phx;
+    property <float> ay: py / 1phx;
+    property <float> l: ax.round() - ax;
+    property <float> t: ay.round() - ay;
+    property <float> r: (ax + pw / 1phx).round() - ax;
+    property <float> b: (ay + ph / 1phx).round() - ay;
+    property <float> line: max(1, (pt / 1phx).round());
+    property <float> bend: max(line + 1, min(pr / 1phx, min(r - l, b - t) / 2));
+    pure function trace(l: float, t: float, r: float, b: float, c: float, h: float) -> string {
+        "M" + (l + c) + " " + t + "L" + (r - c) + " " + t + "C" + (r - h) + " " + t + " " + r + " " + (t + h) + " " + r + " " + (t + c)
+            + "L" + r + " " + (b - c) + "C" + r + " " + (b - h) + " " + (r - h) + " " + b + " " + (r - c) + " " + b
+            + "L" + (l + c) + " " + b + "C" + (l + h) + " " + b + " " + l + " " + (b - h) + " " + l + " " + (b - c)
+            + "L" + l + " " + (t + c) + "C" + l + " " + (t + h) + " " + (l + h) + " " + t + " " + (l + c) + " " + t + "Z"
+    }
     width: 100%;
     height: 100%;
-    viewbox-width: w;
-    viewbox-height: h;
-    stroke: Theme.blue;
-    stroke-width: 2px;
-    commands: "M" + r + " 1H" + (w - r) + bend + (w - 1) + " " + r + "V" + (h - r) + bend + (w - r) + " " + (h - 1)
-        + "H" + r + bend + "1 " + (h - r) + "V" + r + bend + r + " 1Z";
+    viewbox-width: pw / 1phx;
+    viewbox-height: ph / 1phx;
+    fill: tint;
+    fill-rule: evenodd;
+    commands: trace(l, t, r, b, bend, bend * 0.4477 - lift) + trace(l + line, t + line, r - line, b - line, bend - line, (bend - line) * 0.4477 + lift);
 }
 
 export component Tap {
@@ -175,7 +205,7 @@ component Word inherits Rectangle {
         opacity: on;
         text: word;
         color: ink;
-        font-family: "PM Display";
+        font-family: Words.head-font;
         font-size: size;
         letter-spacing: -0.9px;
     }
@@ -187,8 +217,8 @@ export component Headline {
     in property <length> size: 36px;
     in property <color> ink: Theme.text;
     in property <color> faint: Theme.soft;
-    property <[string]> first: Theme.words(lead);
-    property <[string]> second: Theme.words(rest);
+    property <[string]> first: Theme.words(lead, Words.turn);
+    property <[string]> second: Theme.words(rest, Words.turn);
     property <float> clock;
     init => { clock = 1500; }
     animate clock { duration: Theme.motion ? 1.5s : 0ms; }
@@ -198,7 +228,7 @@ export component Headline {
     FlexboxLayout {
         flex-direction: row;
         flex-wrap: wrap;
-        spacing-horizontal: round(size * 0.2 / 1px) * 1px;
+        spacing-horizontal: Words.tight ? 0px : round(size * 0.2 / 1px) * 1px;
         spacing-vertical: 0px;
         for w[i] in first: Word { word: w; size: root.size; ink: root.ink; at: root.clock - i * 45; }
         for w[i] in second: Word { word: w; size: root.size; ink: root.faint; at: root.clock - (first.length + i) * 45; }
@@ -212,6 +242,7 @@ export component Scroller {
     in property <length> gap;
     in property <length> widest: 1000px;
     public function top() { flick.content-y = 0px; }
+    public function reveal(y: length) { flick.content-y = min(0px, max(flick.height - flick.content-height, flick.content-y - (y - root.absolute-position.y - root.height * 0.35))); }
     min-height: 60px;
     preferred-height: 100px;
     vertical-stretch: 1;
@@ -431,8 +462,8 @@ export component Picker inherits Tap {
         forward-focus: move;
         sheet := Rectangle {
             border-radius: 18px;
-            background: Theme.pill;
-            Rectangle { x: 1px; y: 1px; width: parent.width - 2px; height: parent.height - 2px; border-radius: 17px; background: Theme.card; }
+            background: Theme.card;
+            Ring { round: 18px; thick: 1px; tint: Theme.pill; }
             property <int> near: pick;
             function show(i: int) {
                 near = max(0, min(options.length - 1, i));

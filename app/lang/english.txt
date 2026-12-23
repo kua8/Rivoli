@@ -1,0 +1,1193 @@
+Windows couldn't start that.
+Windows couldn't open that page.
+That folder isn't there yet.
+Opened in {} ms
+The update didn't work, so you still have the version from before. Try again later.
+Rivoli can't save in its folder, so it forgets your history when it closes. Moving it to another folder fixes that.
+The new version didn't start. {}
+Something unexpected went wrong.
+Rivoli had to close. {}
+Home
+History
+System
+is your screen, sound, power and storage.
+Press Windows and V to see what you copied
+More
+Troubleshoot
+Fixes for common problems
+Reset this PC
+Windows does this one itself
+Projecting to this PC
+Use it as a wireless screen
+Needs admin. Anyone with your password can use this PC from another one
+Needs admin. For making apps and installing them from anywhere
+Needs admin. Apps that support it can go past 260 characters
+Display
+This screen
+Only the one picked above
+Higher looks smoother
+How big text and apps are
+For a screen that stands on its side
+Brighter highlights in films and games that support it
+Night light
+For all screens together, Windows can't warm just one
+Sunset needs your location switched on
+More than one screen
+Where the taskbar clock and new windows go
+Extend or duplicate
+Opens the Windows and P panel
+Sound
+is where it plays, and how loud.
+Output
+Speakers and headphones
+Where sound plays
+Input
+Microphones
+What apps listen to
+Each app
+Apps show up here while they can play sound
+All sound devices
+Ones that are turned off disappear from every app
+Both ears hear everything
+Notifications
+Turns all of them on or off
+From each app
+From Windows itself
+A full-screen tour of what is new
+Only priority alerts get through
+Power
+is speed, sleep and when the screen goes dark.
+While plugged in
+Speed against energy use
+When you're away
+Storage
+is what fits, and what gets cleaned up.
+Drives
+Cleaning up
+Windows frees up space by itself
+Files that apps left behind
+What fills it
+Multitasking
+Snapping
+Drag a window to an edge to fit it there
+Desktops and Alt+Tab
+Hold its title bar and shake
+About
+this PC and its Windows.
+Its name
+This PC
+Bluetooth & devices
+Headphones, controllers and more
+Your devices
+Add a device
+Put it in pairing mode first
+Printing
+It becomes the one you used last
+Asks what to do when you plug in a drive
+Colours on keyboards and mice that support it
+Mobile devices
+Your phone on this PC
+Mouse
+is how the pointer moves, clicks and scrolls.
+Pointer
+The one that selects things
+Moves further when you move faster
+How far apart two clicks can be
+Scrolling
+Without clicking them first
+Moves the pointer with the number pad
+Keyboard
+is what keys do, and what helps you type.
+Holding a key
+Typing
+Special keys
+The pop-up after pressing Shift five times
+Ignores short and repeated presses
+A sound for Caps Lock and Num Lock
+Shows them before you press Alt
+Network & internet
+is how this PC gets online.
+Turns the Wi-Fi radio on or off
+Networks nearby
+Ones set up in Windows. Apps like Mullvad run their own
+Data used
+In the last 30 days
+Connected now
+Setting an IP or DNS by hand needs admin
+Shares this connection over Wi-Fi
+Turns off Wi-Fi and Bluetooth together
+Dial-up
+Opens the classic window
+Network reset
+Removes every network and adapter, then restarts
+Personalization
+Background
+Colors
+Start and the taskbar
+Needs the dark taskbar
+Windows let some colour through
+File Explorer
+Taskbar
+On the taskbar
+How many messages wait
+When an app wants you
+How it behaves
+Shows when you move to the edge
+Right-click an app to close it for good
+With more than one screen
+Widgets
+Start
+is the menu behind the Windows key.
+What it shows
+Apps
+are what's installed, and what opens what.
+Apps for websites
+What opens what
+Windows only lets its own page change these
+Installed apps
+are everything on this PC.
+Startup
+For everyone on this PC
+Windows asks for admin rights when you change these
+Accounts
+are who signs in, and how.
+Your info
+Name and picture
+Sign-in options
+PIN, password, fingerprint
+Email & accounts
+Family
+Windows Backup
+Add, remove or change users
+Access work or school
+Who can sign in
+Signing in
+The ones that can, when you sign in again
+Uses the Bluetooth of a phone you paired
+Time & language
+is your clock, calendar and region.
+Clock
+Used by apps that read text aloud
+Gaming
+is Game Mode, graphics and clips.
+Playing
+Puts the game first
+Less delay in a window
+For screens with G-Sync or FreeSync
+Clips
+Keeps the last moments so you can save them
+Graphics card
+Which one each app uses
+Accessibility
+makes Windows easier to see, hear and use.
+Vision
+Magnifier
+Zooms in on the screen
+Narrator
+Reads the screen aloud
+Text only, everything else stays the same
+For touch screens
+Changes the colors of the whole screen
+Hearing
+Live captions
+Writes out what's being said
+Interaction
+On-screen keyboard
+Type with the mouse
+Voice access
+Control the PC by talking
+Eye control
+Needs an eye tracker
+Privacy & security
+is what Windows and apps can see.
+What Windows does
+Ads based on what you do
+Puts what you use most first in Start
+Tips and ads from your diagnostic data
+Sends your voice to Microsoft
+Needs admin. Off sends only what Windows requires
+Needs admin. Windows remembers which apps and files you open
+Search
+Security
+Windows Security
+Virus protection and firewall
+Find my device
+Device encryption
+App permissions
+All apps
+Off here means off for every app
+Microphone
+Camera
+Location
+Windows Update
+keeps Windows itself current.
+Waiting for you
+Windows asks for admin rights before each one
+When
+Needs admin. Windows won't restart by itself in these hours
+Installed lately
+Needs admin. New features before most people get them
+Needs admin. Can use up a data plan
+Needs admin
+Needs admin. Your PC then sends updates to others as well
+Fonts
+Video playback
+Only on screens with HDR
+Apps that support it look sharper
+Touchpad
+is for laptops, taps and gestures.
+Pen
+Cameras
+Turning one on or off needs admin
+Network adapters
+On and off
+Windows asks for admin rights first
+Keyboard layouts
+Yours
+Windows and Space switches between them
+Add another
+Optional features
+are extra parts of Windows.
+Caption style
+is how subtitles look in apps that ask Windows.
+Languages
+Takes full effect the next time you sign in
+Keyboards are on their own page
+What Windows itself speaks
+Another one needs a download
+Themes
+change the whole look of Windows at once.
+Your looks
+Saved by itself before every change here, so you can go back
+Windows themes
+Contrast themes
+Fewer colors that are easier to tell apart
+About Rivoli
+Rivoli's look
+License
+in full, the GNU GPL version 3.
+Open source parts
+are what Rivoli is built from.
+GitHub didn't answer. Check your internet and try again.
+The download didn't match what GitHub has, so it wasn't used. Try again.
+Windows didn't let Rivoli save the new version. Get it from its page instead.
+This version has no download that fits. Get it from its page instead.
+Uninstall
+Connect
+Disconnect
+Forget
+Pair
+Remove
+Open
+Change
+Choose
+Add
+Empty
+Rename
+Sync
+Install
+Turn on
+Turn off
+Change key
+Restart
+Put first
+Clear
+Repair
+Use
+Save
+Looking through your apps
+No apps found
+Looking for networks
+No networks in reach
+Looking for your devices
+Nothing is paired yet
+Looking around, this can take half a minute
+Nothing new in reach
+Looking at your drives
+No drives found
+Asking Microsoft
+Everything is up to date
+Looking back
+Nothing installed yet
+Looking for your VPNs
+No VPN set up in Windows
+Looking
+None set
+Looking at your connections
+Nothing is connected
+Looking for printers
+No printers
+Looking through your fonts
+No fonts found
+Looking for your keyboards
+No keyboards
+Looking for layouts
+You have them all
+No languages
+Looking at your sound devices
+No sound devices
+Looking at your network adapters
+None found
+Looking for cameras
+No camera is connected
+Asking Windows
+Looking for themes
+Nobody
+Adding it up
+Nothing counted yet
+Looking for languages
+It has no name
+Asking Windows what it has
+Adding it all up, this can take half a minute
+Nothing found
+Look for devices nearby
+Look
+See every layout
+Show
+See every language
+See what takes up space
+Look for updates
+Check
+That didn't work
+Try again
+Look again
+Working on it
+{}, build {}
+Version
+{}, portable
+Running on
+History and saved looks
+Eight sets of colors for this window
+Name, processor, memory, Windows version
+Use it, change it and share it, as long as it stays free
+Draws everything you see
+Talks to Windows, by Microsoft
+The letters, by The Inter Project Authors
+You have {}.
+Asking GitHub
+Rivoli {} is here.
+Update
+{} Rivoli {} is here.
+Getting Rivoli {}, {}%
+Rivoli closes and comes back new.
+Build
+Processor
+Memory
+Your own, {}
+Today
+Yesterday
+Put back
+Not connected
+Already back
+Changed here
+Changed outside the app
+Changed since last time
+Here
+Outside
+While closed
+Dark mode
+Apps and the taskbar
+Brightness, resolution, refresh rate, HDR
+Speaker, microphone, volume of each app
+Alerts from apps and Windows
+Drives and cleaning up
+Search, clock, alignment, buttons
+What the menu shows
+See them all, uninstall any
+Apps that start with Windows
+Color, size and font of subtitles
+The ones apps try, in order
+Turn extra parts of Windows on or off
+See them all, add your own
+HDR and sharper video
+German, US and 200 more
+Camera, microphone, location and more
+Power mode, screen and sleep
+Snapping, desktops, Alt+Tab
+Windows themes, contrast and your saved looks
+Colors of this window
+Pointer speed, buttons, scrolling
+Key repeat, typing help, special keys
+No microphone is plugged in
+No touchpad on this PC
+Nothing here right now
+Main screen
+Keep this?
+{} is now {}. If you do nothing, it goes back by itself.
+Keep it
+Put it back
+It's changed again since.
+{} is now {}. Do you still want to put back {}?
+Leave it
+Clear the history?
+Your settings stay as they are, but you can't undo old changes after this.
+Clear it
+Your settings,
+Nothing changed today,
+and Rivoli is keeping an eye on it.
+all of them by you, right here.
+and it wasn't from here.
+{} of them outside Rivoli.
+by you, right here.
+No changes yet,
+they'll be listed here by day.
+Watching {} settings
+The history is off
+Uninstall {}?
+It goes right away, with its settings. Rivoli can't undo this.
+Its own uninstaller opens next. Rivoli can't undo this.
+Forget {}?
+You'll need its password to join again.
+Remove {}?
+You'll need to pair it again to use it.
+Join {}
+Type its password. Windows keeps it, Rivoli doesn't.
+Proxy server
+Its address and port. Leave it empty to stop using one.
+Its file goes too. To get it back you'll need to add it again.
+If its language has no other keyboard, Windows removes that language too.
+Set the clock
+The date, then the time.
+Name this PC
+Up to 15 letters, numbers and dashes. It changes after a restart.
+DNS for {}
+One or two addresses. Leave it empty to use what your router says.
+Install this update?
+It downloads and installs now. It can take a while.
+You can't go back to it after this.
+To print on it again you'll need to add it.
+Its saved name and password go too.
+Add a VPN
+Its server address. You type your name and password the first time you connect.
+IP for {}
+Your address with its size, then your router. Set the DNS after, or names stop working. Leave it empty to get everything by itself.
+Turn off {}?
+Anything that uses this connection loses it until you turn it on again.
+Repair the network?
+Addresses and DNS you typed in by hand go back to automatic, and some VPN apps may need installing again. Rivoli can't undo this. It finishes with a restart you start yourself.
+Restart into the recovery menu?
+This PC restarts right away. Save your work first.
+Apps that need it stop working until you turn it on again.
+Empty the Recycle Bin?
+What's in it is gone for good. Rivoli can't undo this.
+Password
+Cancel
+Windows kept it at {}. Another app may have changed it straight back.
+{} wasn't changed.
+It works now, but Windows may forget it.
+It couldn't be put back.
+{} can't be put back.
+Rivoli closed before you kept a screen change, so it was put back.
+Clear the search
+Search settings
+Find a setting
+Ctrl F
+Minimize
+Maximize
+Close
+What's new
+Later
+Open in Windows
+Dismiss
+Windows Settings, rebuilt to be quick.
+Made in Rust
+Free and open source
+Native
+Rust and Slint, with no web page inside. It opens in a blink and rests at zero.
+Private
+No account and no telemetry. What it remembers stays on this PC.
+Easy to undo
+Settings that change are listed with what they were before.
+This copy
+Copied
+Copy the details
+New versions
+Look by itself
+Asks GitHub once a day. Nothing about your settings is sent
+Look for new versions by itself
+Look now
+License and credits
+Built with other people's open source work
+Made by Kua. Rivoli isn't made by or connected to Microsoft. Windows is a trademark of Microsoft.
+Light or dark
+Same as Windows
+Always dark
+Always light
+Undo
+See the history
+Changed today
+What changed, and what it was before
+When a setting changes, it shows up here with what it was before.
+The history is switched off. You can turn it on in History.
+Used most
+Right here, no digging
+Your screens
+Pick the one to change
+Show older changes
+What gets kept
+Only on this PC, for 90 days
+Keep a history
+Settings, what they were, and when they changed
+Volume and brightness too
+These move all day, so they're left out unless you want them
+Clear history
+Here's what fits
+Nothing fits
+Try a plain word, like sound, mouse, dark or screen.
+Blue
+Teal
+Green
+Yellow
+Orange
+Red
+Pink
+Purple
+Iris
+Gray
+This Windows version keeps the accent color to itself.
+Windows didn't take that color.
+Accent color
+Windows decides
+Microsoft only
+PCs in your network too
+PCs on the internet too
+That value can't be used here.
+You said no to the Windows prompt.
+Restart your PC to finish.
+This one has terms to accept first. Install it on the Windows page.
+January
+February
+March
+April
+May
+June
+July
+August
+September
+October
+November
+December
+Not paused
+{}:00 to {}:00
+Pause updates
+Active hours
+Get new features first
+Update on limited connections
+Tell me when a restart is needed
+Remote Desktop
+Developer mode
+Long file paths
+Set the time by itself
+Set the time zone by itself
+Ask for your PIN after sleep
+Send optional diagnostic data
+Let Windows ask for feedback
+Activity history
+Where updates come from
+Startup apps for everyone
+{}, {} after a restart
+Name
+Sync the clock now
+Set the clock by hand
+On
+Off
+Account info
+Contacts
+Calendar
+Phone calls
+Call history
+Email
+Tasks
+Messaging
+Radios
+Other devices
+App diagnostics
+Documents
+Downloads folder
+Music library
+Pictures
+Videos
+File system
+Screenshot borders
+Screenshots and recording
+Text and image generation
+Desktop apps
+System sounds
+It's already on the list.
+Let Windows decide
+Power saving
+High performance
+Startup app
+Notifications from
+App volume
+Default printer
+That printer isn't there any more.
+App access to
+Microphone access for
+Camera access for
+Location access for
+Optimizations for windowed games
+Variable refresh rate
+Graphics card for
+That device isn't connected.
+Unknown device
+This Windows version keeps the mono switch to itself.
+Windows didn't switch it.
+Plays sound
+Records
+Volume
+Mute
+Default speaker
+Microphone volume
+Mute the microphone
+Default microphone
+Windows didn't say how this screen is set up.
+Built-in screen
+That screen isn't connected.
+This screen didn't accept that.
+This screen doesn't have that size.
+Windows didn't say how big things are on this screen.
+That's too big for this screen.
+Windows didn't accept that size.
+Windows didn't accept the HDR change.
+This screen doesn't let apps change its brightness.
+The screen didn't accept that brightness.
+Landscape
+Portrait
+Landscape, flipped
+Portrait, flipped
+Left of the main screen
+Right of the main screen
+Above the main screen
+Below the main screen
+Where it stands
+Brightness
+Resolution
+Refresh rate
+Scaling
+Orientation
+Unknown screen
+The VPN gave error {}.
+Connected
+Set up in Windows, so other apps see it too
+It isn't connected.
+Write it like 192.168.1.10:8080.
+Added by you
+Add a font
+Only for you, so it needs no admin
+That isn't a font file.
+That font is already added.
+Windows can't read that font.
+That font is already gone.
+It's the only keyboard you have.
+Windows didn't change the keyboards.
+Downloads
+Desktop
+Music
+App data
+Programs (32-bit)
+{}, {} items
+Recycle Bin
+Installed
+Defaults
+There's no touchpad here.
+Most sensitive
+High
+Medium
+Low
+Least sensitive
+Left
+Right
+Tap to click
+Two-finger tap to right-click
+Right-click in the corner
+Tap twice and drag
+Scroll with two fingers
+Reverse the scrolling
+Pinch to zoom
+Keep it on with a mouse plugged in
+Touchpad speed
+Touchpad sensitivity
+The hand you write with
+Show where the pen taps
+Voice that reads to you
+Add a printer
+Opens the Windows wizard
+Write it like vpn.example.com.
+Windows didn't take that VPN.
+Clear the DNS cache
+Helps when a website moved and won't open
+Repair the network
+Puts Windows' network settings back to how they came. Wi-Fi passwords stay
+The DNS cache is empty now.
+Windows couldn't clear it.
+Windows is activated
+Windows isn't activated
+Restart into the recovery menu
+Safe mode, BIOS and repairs
+Short
+Long
+Very long
+Primary mouse button
+Pointer speed
+Enhance pointer precision
+Lines per scroll
+A screen at a time
+Scroll windows you hover over
+Double-click time
+Delay before keys repeat
+Key repeat speed
+Sticky Keys shortcut
+Gray, inverted
+Inverted
+Red-green, green weak
+Red-green, red weak
+Blue-yellow
+Windows Aero
+White
+Windows Black
+Black
+Windows Inverted
+Windows didn't take the shortcut.
+Windows didn't switch the filter.
+Windows default
+Windows Default
+That pointer set has no saved files to go back to.
+Color filter
+Mono sound
+Pointer color
+Show where you touch
+Open your apps again after a restart
+Lock when you walk away
+You
+Can sign in here
+{} down, {} up
+Web browser
+PDF files
+Text files
+It isn't connected right now.
+Dark mode for apps
+Dark mode for the taskbar
+Transparency effects
+Animation effects
+Show file extensions
+Show hidden files
+Automatically hide the taskbar
+Snap windows
+There's no connection to share.
+Windows couldn't switch the hotspot.
+Rivoli can't turn Windows spotlight back on. That's on the Windows page.
+Airplane mode
+Mobile hotspot
+Use the proxy
+Text size
+Pointer size
+Lock screen picture
+Windows spotlight
+HDR for videos
+Enhance videos
+Warn about USB problems
+Warn about slow charging
+Only by hand
+Sunset to sunrise
+Turn night light on once on the Windows page first, then it works here too.
+Night light strength
+Night light by itself
+Best power efficiency
+Balanced
+Best performance
+Plugged in
+Never
+This Windows has no power mode.
+Turn the screen off after
+Put the PC to sleep after
+Power mode
+Custom
+Windows didn't let Rivoli switch that.
+Bluetooth
+Wi-Fi
+Monday
+Tuesday
+Wednesday
+Thursday
+Friday
+Saturday
+Sunday
+09:30, 24 hours
+9:30, 24 hours
+9:30 AM
+09:30 AM
+Fill
+Fit
+Stretch
+Tile
+Center
+Span
+{} is missing
+Windows doesn't know that time zone.
+Screen {}
+Time zone
+Time format
+Short date
+First day of the week
+Background picture
+That picture isn't there any more.
+None
+Picture fit
+Up to the video
+Magenta
+Cyan
+Typewriter with serifs
+Serifs
+Typewriter
+Plain
+Casual
+Cursive
+Small capitals
+Raised
+Sunken
+Outline
+Shadow
+Solid
+See-through
+Do not disturb
+Text color
+Caption size
+Caption font
+Text edges
+Behind the text
+How solid that is
+This Windows version keeps its language list to itself.
+Windows kept its own list.
+That language isn't there anymore.
+First, apps try this one before the others
+Taskbar alignment
+Search on the taskbar
+Hide
+Icon only
+Icon and label
+Search box
+Task View button
+Badges on taskbar apps
+Flashing on taskbar apps
+Taskbar on all screens
+Show apps on
+All taskbars
+Main and where it is open
+Where it is open
+Combine buttons and hide labels
+Always
+When it is full
+Far corner shows the desktop
+Seconds in the taskbar clock
+End task from the taskbar
+Recently added apps in Start
+Most used apps in Start
+Recent files in Start and Explorer
+Tips and app suggestions in Start
+Account notifications in Start
+Suggest what to snap next
+Snap layouts on the maximize button
+Snap layouts at the top of the screen
+Snap groups on the taskbar
+Shake a window to minimize the others
+Browser tabs in Alt+Tab
+All tabs
+Taskbar shows windows from
+All desktops
+This desktop only
+Alt+Tab shows windows from
+Notification sounds
+Notifications on the lock screen
+Calls and reminders on the lock screen
+Welcome screen after updates
+Tips about Windows
+Reminders to finish setting up
+Storage Sense
+Run Storage Sense
+When space is low
+Every day
+Every week
+Every month
+Clean up temporary files
+Clipboard history
+Dynamic Lighting
+Match lighting to the accent color
+Accent color on Start and the taskbar
+Accent color on title bars
+Pick the accent color from the background
+Let Windows pick the default printer
+Suggestions while typing
+Autocorrect
+Suggestions in several languages
+Controller button opens Game Bar
+Game Mode
+Record what happened
+Record sound with clips
+Show the pointer in clips
+Always show scrollbars
+Print Screen opens Snipping Tool
+Personal ads in apps
+Let websites see your languages
+Let Windows track app launches
+Tailored experiences
+Online speech recognition
+Search history on this PC
+Search your Microsoft account
+Search highlights
+Moderate
+Strict
+Suggested content in Settings
+Notifications stay for
+{} seconds
+Text cursor thickness
+Underline access keys
+Filter Keys
+Toggle Keys
+Mouse Keys
+A PIN or Windows Hello is set up
+Windows Hello is turned off by a policy
+No PIN or Windows Hello yet
+Connected to {}
+Connected to an organization
+Virus protection and firewall are on
+The firewall needs a look
+Virus protection needs a look
+Virus protection and firewall need a look
+On. Windows only lets its own page switch these
+In use
+Save how it looks now
+Picture, colors, pointer, sounds and icons
+Saved by itself before a change
+Saved by you
+That theme isn't there anymore.
+That look isn't there anymore.
+Most of it is back, but Windows kept its own: {}.
+Add an app
+Windows couldn't start it.
+It has no uninstaller.
+This PC has no Wi-Fi.
+Windows hides Wi-Fi names until desktop apps may use your location. That switch is in Privacy.
+Saved
+Open, anyone can listen in
+{}% signal
+It didn't connect. The password may be wrong, or the network is too far away.
+Wi-Fi passwords have 8 to 63 characters.
+Ready to pair
+Windows couldn't remove it.
+This one needs a code. Pair it from the Windows page.
+It didn't pair. Put it in pairing mode and try again.
+Drive {}
+{} free of {}, {}% full
+Optional
+Downloaded
+Failed
+Windows didn't allow it.
+Windows couldn't find it or didn't take that value.
+Windows took too long to answer.
+Something else is using it right now.
+The internet connection didn't work.
+This Windows version doesn't let other apps do that.
+Windows had a problem with it.
+are what may interrupt you.
+is how windows line up side by side.
+is everything you plug in or pair.
+is how your desktop looks.
+is what sits at the bottom.
+is what opens when you sign in.
+are what your apps may use.
+are what your letters look like.
+is how films and clips look.
+is for writing and drawing on the screen.
+are what apps can see you with.
+are the parts that get you online.
+are where each letter sits.
+are what apps and websites try to speak to you.
+is yours to pick.
+without the wait.
+none of them from here.
+each with what it was before.
+unknown app
+unknown network
+8 in the evening to 7
+9 in the evening to 7
+10 in the evening to 7
+5 latest tabs
+3 latest tabs
+Language of Rivoli
+Set
+Programs
+Rivoli is now {}.
+Nothing yet
+{} settings changed today,
+{} changes so far,
+{} changes
+{} more in History
+{}, opens in Windows
+{} (recommended)
+{} second
+{} minutes
+{} minute
+{} hours
+{} hour
+runs at {} × {}, {} Hz.
+All {}, with their licenses
+Until {} {}
+{} That's the newest one.
+{}: {}
+{} ({})
+Midnight
+Forest
+Ember
+Rose
+Paper
+Graphite
+Your accent
+GitHub answered {}
+{} is encrypted
+{} is being encrypted
+{} is being decrypted
+{} is encrypted, but the protection is paused
+{} is locked
+{} isn't encrypted
+{} wasn't changed. {}
+{} can't be put back. {}
+It couldn't be put back. {}
+It works now, but Windows may forget it. {}
+{} · {}
+{}, with a Microsoft account
+{}, an account on this PC only
+{} GB free of {} GB on {}
+AutoPlay
+Like .txt and .exe
+search:undo
+search:fix
+search:reset
+search:mirror
+search:screen
+search:second
+search:battery
+search:energy
+search:disk
+search:clean
+search:rename
+search:phone
+search:cursor
+search:news
+search:uninstall
+search:delete
+search:boot
+search:login
+search:password
+search:face
+search:child
+search:user
+search:company
+search:zoom
+search:voice
+search:subtitles
+search:blind
+search:virus
+search:location
+search:camera
+search:microphone
+search:font
+search:movies
+search:laptop
+search:drawing
+search:cable
+search:language
+search:license
+search:color
+search:dark
+search:light
+search:stop
+search:restart
+search:time
+search:remote
+search:developer
+search:privacy
+search:tracking
+search:ads
+search:internet
+search:download
+search:print
+search:quiet
+search:loud
+search:mute
+search:sound
+search:headphones
+search:device
+search:recording
+search:left
+search:right
+search:dim
+search:size
+search:smooth
+search:scale
+search:text
+search:rotate
+search:game
+search:performance
+search:select
+search:pen
+search:speech
+search:mouse
+search:click
+search:fast
+search:slow
+search:acceleration
+search:scrolling
+search:keyboard
+search:typing
+search:repeated
+search:ear
+search:touch
+search:finger
+search:restore
+search:lock
+search:night
+search:blur
+search:motion
+search:hidden
+search:folder
+search:flight
+search:wireless
+search:share
+search:bigger
+search:image
+search:video
+search:charger
+search:warm
+search:blue
+search:schedule
+search:evening
+search:sleep
+search:timeout
+search:saver
+search:pair
+search:clock
+search:city
+search:calendar
+search:day
+search:wallpaper
+search:photo
+search:focus
+search:notifications
+search:center
+search:button
+search:search
+search:messages
+search:close
+search:tips
+search:weather
+search:automatic
+search:copy
+search:paste
+search:borders
+search:history
+search:spelling
+search:screenshot
+search:account
+search:start
+search:alarms

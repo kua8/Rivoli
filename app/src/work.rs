@@ -100,7 +100,27 @@ fn shown(v: &Value) -> Shown {
 }
 
 fn seen(v: &Value) -> Seen {
-    Seen { key: v.key.clone(), name: v.kind.name.into(), place: v.place.clone(), value: v.value.clone(), level: v.kind.level, text: v.kind.show }
+    Seen { key: v.key.clone(), name: v.kind.name.into(), place: v.place.clone(), value: v.value.clone(), level: v.kind.level, slides: slides(&v.key), text: v.kind.show }
+}
+
+const SLIDES: [&str; 13] = [
+    "brightness",
+    "volume",
+    "mic_volume",
+    "app_volume",
+    "pad_speed",
+    "pointer_speed",
+    "scroll_lines",
+    "double_click",
+    "key_repeat",
+    "text_size",
+    "pointer_size",
+    "night_warm",
+    "caret",
+];
+
+fn slides(key: &str) -> bool {
+    SLIDES.iter().any(|id| key.split('|').next() == Some(id))
 }
 
 fn is_mode(key: &str) -> bool {
@@ -489,6 +509,7 @@ pub fn start(dir: PathBuf, inbox: Receiver<Do>, tell: Sender<Do>, show: impl Fn(
             beat: 0,
             show,
         };
+        w.store.fold(slides);
         w.begin();
         let tell = std::sync::Mutex::new(tell);
         settings::watch(move || {

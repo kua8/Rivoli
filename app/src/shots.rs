@@ -158,7 +158,7 @@ fn open() -> (App, Stage, Picture) {
         entries: sample(&values),
         values,
         screens: settings::display::screens().unwrap(),
-        prefs: Prefs { on: true, levels: false, look: 0, mode: 0, by_hand: false },
+        prefs: Prefs { on: true, levels: false, look: 0, mode: 0, by_hand: false, language: 0 },
         ask: None,
         notice: None,
         beat: 0,
@@ -337,4 +337,97 @@ fn draw_every_screen() {
     s.shot("search");
     s.keys("zz");
     s.shot("search-none");
+}
+
+#[test]
+#[ignore = "reads this PC's settings and writes pictures"]
+fn draw_languages() {
+    let (ui, mut s, full) = open();
+    let only = std::env::var("RIVOLI_LANGUAGE").ok();
+    for (id, tag) in words::all() {
+        if only.as_deref().is_some_and(|o| o != tag) {
+            continue;
+        }
+        view::take(&ui, Picture { prefs: Prefs { language: id, ..full.prefs }, ..full.clone() });
+        let all: Vec<&str> = pages::PAGES.iter().map(|p| p.id).collect();
+        s.resize(900., 600., 1.);
+        for page in &all {
+            view::turn(&ui, page);
+            for list in view::wanted() {
+                view::got(&ui, list, settings::things::load(list));
+            }
+            s.settle();
+        }
+        view::stated(&ui, settings::states());
+        for (tag2, w, h) in [("small", 900., 600.), ("tall", 1120., 1500.)] {
+            s.resize(w, h, 1.);
+            for page in if w < 1000. { vec!["home", "history", "display", "skin"] } else { vec!["display", "privacy", "taskbar", "rivoli", "accounts", "mouse", "sound", "update"] }
+            {
+                view::turn(&ui, page);
+                s.shot(&format!("{tag}-{tag2}-{page}"));
+            }
+        }
+        words::MISSING.with_borrow_mut(|m| {
+            println!("{tag} has no words for {m:#?}");
+            m.clear();
+        });
+    }
+}
+
+#[test]
+#[ignore = "writes pictures"]
+fn draw_rings() {
+    let (_ui, mut s, _) = open();
+    for (name, scale) in [("100", 1.), ("125", 1.25), ("150", 1.5), ("175", 1.75), ("200", 2.)] {
+        s.resize(1120., 760., scale);
+        s.click(560., 32.);
+        s.shot(&format!("ring-{name}"));
+    }
+}
+
+#[test]
+#[ignore = "reads this PC's settings and writes pictures"]
+fn draw_seek() {
+    let (ui, mut s, _) = open();
+    let ctrl: slint::SharedString = slint::platform::Key::Control.into();
+    let ask = |s: &Stage, text: &str| {
+        s.window.dispatch_event(WindowEvent::KeyPressed { text: ctrl.clone() });
+        s.keys("f");
+        s.window.dispatch_event(WindowEvent::KeyReleased { text: ctrl.clone() });
+        s.keys(text);
+    };
+    let press = |s: &Stage, k: slint::platform::Key| {
+        s.window.dispatch_event(WindowEvent::KeyPressed { text: k.into() });
+        s.window.dispatch_event(WindowEvent::KeyReleased { text: k.into() });
+    };
+    s.resize(1120., 760., 1.);
+    view::turn(&ui, "mouse");
+    ask(&s, "");
+    s.shot("seek-empty");
+    s.keys("screen too yellow");
+    s.shot("seek-yellow");
+    press(&s, slint::platform::Key::Escape);
+    s.shot("seek-closed");
+    for (i, q) in ["loud", "hz", "brigthness", "slow internet", "zzzz", "s"].iter().enumerate() {
+        s.resize(900., 600., 1.);
+        ask(&s, q);
+        s.shot(&format!("seek-{i}"));
+        press(&s, slint::platform::Key::Escape);
+        s.settle();
+    }
+    ask(&s, "aim");
+    press(&s, slint::platform::Key::Return);
+    let mut px = vec![Rgb8Pixel::default(); (s.size.0 * s.size.1) as usize];
+    for _ in 0..12 {
+        CLOCK.fetch_add(50, Ordering::Relaxed);
+        slint::platform::update_timers_and_animations();
+        s.window.request_redraw();
+        s.window.draw_if_needed(|r| {
+            r.render(&mut px, s.size.0 as usize);
+        });
+    }
+    let file = std::fs::File::create(s.out.join("seek-jumped.png")).unwrap();
+    let mut e = png::Encoder::new(file, s.size.0, s.size.1);
+    e.set_color(png::ColorType::Rgb);
+    e.write_header().unwrap().write_image_data(&px.iter().flat_map(|p| [p.r, p.g, p.b]).collect::<Vec<_>>()).unwrap();
 }

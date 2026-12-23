@@ -1,10 +1,13 @@
 #![cfg_attr(not(test), windows_subsystem = "windows")]
 
+mod lines;
 mod looks;
 mod pages;
+mod seek;
 mod update;
 mod view;
 mod win;
+mod words;
 mod work;
 
 use std::cell::RefCell;
@@ -222,6 +225,19 @@ fn connect(ui: &App, tell: Sender<Do>) {
         }
     });
     data.on_search(|text| view::search(&text));
+    data.on_seek(|text| view::seek(&text));
+    let weak = ui.as_weak();
+    data.on_jump(move |key| {
+        let Some(ui) = weak.upgrade() else { return };
+        let data = Data::get(&ui);
+        match view::place_of(&ui, &key) {
+            Some(page) => {
+                data.invoke_open(page.into());
+                data.set_spot(key);
+            }
+            None => data.invoke_open(key),
+        }
+    });
     let s = send.clone();
     data.on_undo(move |id| s(Do::Undo(id)));
     let s = send.clone();
@@ -233,6 +249,14 @@ fn connect(ui: &App, tell: Sender<Do>) {
             view::wear(&ui, look, mode, view::windows_dark());
         }
         s(Do::Prefs(Prefs { look, mode, ..view::prefs() }));
+    });
+    let (weak, s) = (ui.as_weak(), send.clone());
+    data.on_speak(move |pick| {
+        let language = words::id_of(pick);
+        if let Some(ui) = weak.upgrade() {
+            view::speak(&ui, language);
+        }
+        s(Do::Prefs(Prefs { language, ..view::prefs() }));
     });
     let s = send.clone();
     data.on_clear(move || s(Do::Clear));
@@ -492,7 +516,7 @@ fn main() {
         Ok(Err(e)) => e.to_string(),
         Err(_) => "Something unexpected went wrong.".into(),
     };
-    win::fatal(&format!("Rivoli had to close. {problem}"));
+    win::fatal(&words::tr(&format!("Rivoli had to close. {problem}")));
 }
 
 #[cfg(test)]

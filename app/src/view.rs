@@ -1,5 +1,5 @@
 use std::cell::RefCell;
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
 
 use chrono::{DateTime, Datelike, Local, Timelike};
@@ -11,6 +11,8 @@ use settings::Control;
 use slint::{Global, Image, Model, ModelRc, SharedPixelBuffer, SharedString, VecModel};
 
 use crate::pages::{page, Page, Row, PAGES};
+use crate::seek::{self, Near, Text};
+use crate::words::tr;
 use crate::work::{Ask, Picture, Shown};
 use crate::*;
 
@@ -20,6 +22,8 @@ pub const RUN: &str = "run:";
 pub const FOLDER: &str = "folder";
 const DO: &str = "do:";
 const ON_HOME: usize = 4;
+const FOUND: usize = 12;
+const QUICK: usize = 7;
 const MAP: (f32, f32) = (480., 136.);
 
 enum Got {
@@ -53,6 +57,8 @@ struct Kept {
     states: Vec<(&'static str, String)>,
     worn: Option<(u8, Option<u32>)>,
     found: Rc<VecModel<Line>>,
+    quick: Rc<VecModel<Line>>,
+    near: Near,
     today: Rc<VecModel<Change>>,
 }
 
@@ -202,7 +208,7 @@ fn update<T: Clone + PartialEq + 'static>(model: &VecModel<T>, new: Vec<T>) {
 }
 
 fn open_line(name: &str, note: &str, icon: &str, link: &str) -> Line {
-    Line { key: link.into(), name: name.into(), note: note.into(), icon: icon.into(), form: Form::Open, high: 1., ..Default::default() }
+    Line { key: link.into(), name: tr(name), note: tr(note), icon: icon.into(), form: Form::Open, high: 1., ..Default::default() }
 }
 
 fn page_line(p: &Page, note: &str) -> Line {
@@ -210,11 +216,11 @@ fn page_line(p: &Page, note: &str) -> Line {
 }
 
 fn info(name: &str, text: &str, icon: &str) -> Line {
-    Line { text: text.into(), form: Form::Info, ..open_line(name, "", icon, "") }
+    Line { text: tr(text), form: Form::Info, ..open_line(name, "", icon, "") }
 }
 
 fn button(key: String, name: &str, note: &str, icon: &str, act: &str) -> Line {
-    Line { key: key.into(), form: Form::Button, act: act.into(), ..open_line(name, note, icon, "") }
+    Line { key: key.into(), form: Form::Button, act: tr(act), ..open_line(name, note, icon, "") }
 }
 
 fn word(act: Act) -> &'static str {
@@ -308,7 +314,7 @@ fn things(k: &Kept, list: List) -> Vec<Line> {
             return vec![button(format!("{DO}{list:?}|"), name, "", icon, act)];
         }
         None | Some(Got::Looking) => return vec![info(looking, "", icon)],
-        Some(Got::Failed(e)) => return vec![Line { note: settings::plain(e).into(), ..button(format!("{DO}{list:?}|"), "That didn't work", "", icon, "Try again") }],
+        Some(Got::Failed(e)) => return vec![Line { note: tr(&settings::plain(e)), ..button(format!("{DO}{list:?}|"), "That didn't work", "", icon, "Try again") }],
         Some(Got::Here(all)) => all,
     };
     if all.is_empty() {
@@ -322,11 +328,14 @@ fn things(k: &Kept, list: List) -> Vec<Line> {
                 Some(s) => ["wifi0", "wifi1", "wifi2", "wifi3"][(s as usize / 25).min(3)],
                 None => icon,
             };
+            // The names of these are the person's own.
+            let own = matches!(list, List::Installed | List::Networks | List::Paired | List::Nearby | List::Vpn | List::Printers | List::People | List::Fonts);
+            let name = if own && !t.id.is_empty() { t.name.as_str().into() } else { tr(&t.name) };
             if t.act == Act::None {
-                return Line { face, note: t.note.as_str().into(), ..info(&t.name, "", icon) };
+                return Line { face, name, note: tr(&t.note), ..info("", "", icon) };
             }
             let on = k.busy.as_ref() == Some(&key);
-            Line { on, face, also: word(t.also).into(), ..button(key, &t.name, &t.note, icon, if on { "Working on it" } else { word(t.act) }) }
+            Line { on, face, name, also: tr(word(t.also)), ..button(key, "", &t.note, icon, if on { "Working on it" } else { word(t.act) }) }
         })
         .collect()
 }
@@ -354,7 +363,7 @@ fn about_rivoli(data: &Data) {
         page_line(page("skin"), "Eight sets of colors for this window"),
         page_line(page("about"), "Name, processor, memory, Windows version"),
     ])));
-    let known = |name: &str, note: &str, license: &str, icon: &str| Line { note: note.into(), ..info(name, license, icon) };
+    let known = |name: &str, note: &str, license: &str, icon: &str| Line { note: tr(note), ..info(name, license, icon) };
     let count = PARTS.lines().count();
     data.set_credits(ModelRc::new(VecModel::from(vec![
         page_line(page("license"), "Use it, change it and share it, as long as it stays free"),
@@ -369,7 +378,7 @@ fn about_rivoli(data: &Data) {
 }
 
 pub fn prefs() -> Prefs {
-    with(|k| k.picture.as_ref().map(|p| p.prefs)).unwrap_or(Prefs { on: true, levels: false, look: 0, mode: 0, by_hand: false })
+    with(|k| k.picture.as_ref().map(|p| p.prefs)).unwrap_or(Prefs { on: true, levels: false, look: 0, mode: 0, by_hand: false, language: 0 })
 }
 
 pub enum News {
@@ -394,10 +403,10 @@ pub fn news(ui: &App, n: News) {
         News::Restarting => ("Rivoli closes and comes back new.".into(), "", true, "Rivoli closes and comes back new.".into()),
         News::Failed(why, again) => (if again { why.clone() } else { String::new() }, if again { "Try again" } else { "" }, false, why),
     };
-    data.set_news(bar.into());
-    data.set_news_go(go.into());
+    data.set_news(tr(&bar));
+    data.set_news_go(tr(go));
     data.set_news_busy(busy);
-    data.set_news_note(note.into());
+    data.set_news_note(tr(&note));
 }
 
 pub fn wear(ui: &App, look: u8, mode: u8, windows_dark: Option<bool>) {
@@ -434,11 +443,11 @@ fn line(k: &mut Kept, v: &Shown, note: &str, beat: i32) -> Line {
     let note = if guarded { "Windows asks for admin rights first" } else { note };
     let mut l = Line {
         key: v.key.as_str().into(),
-        name: v.name.into(),
-        note: note.into(),
+        name: tr(v.name),
+        note: tr(note),
         icon: icon(v.id).into(),
         face: face(&v.key),
-        text: v.text.as_str().into(),
+        text: tr(&v.text),
         unit: unit(v.id).into(),
         high: 1.,
         beat,
@@ -450,7 +459,7 @@ fn line(k: &mut Kept, v: &Shown, note: &str, beat: i32) -> Line {
         Control::Pick(all) => {
             l.form = Form::Picker;
             l.pick = all.iter().position(|o| o.0 == v.value).map_or(-1, |i| i as i32);
-            let names: Vec<SharedString> = all.iter().map(|o| o.1.as_str().into()).collect();
+            let names: Vec<SharedString> = all.iter().map(|o| tr(&o.1)).collect();
             let same = k.lists.get(&v.key).filter(|x| x.0 == names).map(|x| x.1.clone());
             l.options = same.unwrap_or_else(|| {
                 let m = ModelRc::new(VecModel::from(names.clone()));
@@ -460,11 +469,11 @@ fn line(k: &mut Kept, v: &Shown, note: &str, beat: i32) -> Line {
         }
         Control::Tint => {
             (l.form, l.pick) = (Form::Tint, COLOURS.iter().position(|c| c.0 == v.value).map_or(-1, |i| i as i32));
-            l.note = if l.pick < 0 { format!("Your own, {}", v.text) } else { v.text.clone() }.into();
+            l.note = tr(&if l.pick < 0 { format!("Your own, {}", v.text) } else { v.text.clone() });
         }
         Control::Picture => {
-            (l.form, l.act) = (Form::Button, "Choose".into());
-            l.note = v.text.as_str().into();
+            (l.form, l.act) = (Form::Button, tr("Choose"));
+            l.note = tr(&v.text);
         }
         Control::Open => return open_line(v.name, note, icon(v.id), v.link),
     }
@@ -502,7 +511,7 @@ fn spot_icon(id: &str, key: &str) -> Option<&'static str> {
 
 fn spot_line(k: &mut Kept, v: &Shown, note: &str, beat: i32) -> Line {
     let mut l = line(k, v, note, beat);
-    l.name = v.place.as_str().into();
+    l.name = tr(&v.place);
     if let Some(i) = spot_icon(v.id, &v.key) {
         l.icon = i.into();
     }
@@ -520,7 +529,13 @@ fn local(at: i64) -> DateTime<Local> {
 }
 
 fn day_name(day: DateTime<Local>, today: DateTime<Local>) -> String {
+    let own = |year| words::day(day.year() as u16, day.month() as u16, day.day() as u16, year);
     match (today.date_naive() - day.date_naive()).num_days() {
+        _ if !words::english() => match (today.date_naive() - day.date_naive()).num_days() {
+            0 => tr("Today").into(),
+            1 => tr("Yesterday").into(),
+            _ => own(day.year() != today.year()).unwrap_or_else(|| day.format("%Y-%m-%d").to_string()),
+        },
         0 => "Today".into(),
         1 => "Yesterday".into(),
         _ if day.year() == today.year() => day.format("%A, %-d %B").to_string(),
@@ -552,67 +567,119 @@ fn change(e: &Entry, values: &[Shown]) -> Change {
     };
     let t = local(e.at);
     Change {
-        by_short: short.into(),
+        by_short: tr(short),
         id: e.id,
-        name: e.name.as_str().into(),
-        place: e.place.as_str().into(),
+        name: tr(&e.name),
+        place: tr(&e.place),
         icon: icon(id).into(),
         face: face(&e.key),
-        old: e.old_text.as_str().into(),
-        new: e.new_text.as_str().into(),
+        old: tr(&e.old_text),
+        new: tr(&e.new_text),
         time: if e.by == By::Away { SharedString::new() } else { win::clock(t.hour(), t.minute()).into() },
-        by: if e.place.is_empty() { who.into() } else { format!("{who} · {}", e.place).into() },
+        by: if e.place.is_empty() { tr(who) } else { format!("{} · {}", tr(who), tr(&e.place)).into() },
         mine: e.by == By::Rivoli,
         undo: state.is_empty(),
-        state: state.into(),
+        state: tr(state),
     }
 }
 
-fn fits(query: &str, name: &str, words: &str) -> Option<u8> {
-    let (query, name) = (query.to_lowercase(), name.to_lowercase());
-    let has = |hay: &str, q: &str| hay.split(|c: char| !c.is_alphanumeric()).any(|w| w.starts_with(q));
-    let asked: Vec<&str> = query.split(|c: char| !c.is_alphanumeric()).filter(|q| !q.is_empty()).collect();
-    if asked.is_empty() || !asked.iter().all(|q| has(&name, q) || has(words, q)) {
-        return None;
-    }
-    Some(if name.starts_with(query.trim()) {
-        0
-    } else if asked.iter().all(|q| has(&name, q)) {
-        1
-    } else {
-        2
-    })
+enum Hit<'a> {
+    Value(&'a Shown),
+    Page(&'static Page),
+    Row(&'static Page, &'static Row),
 }
 
-fn find(k: &mut Kept, p: &Picture) -> Vec<Line> {
-    let query = k.query.clone();
-    let mut hits: Vec<(u8, Line)> = vec![];
-    for v in &p.values {
-        if is_list(v.id) {
-            if let Some(rank) = fits(&query, &v.place, &format!("{} {}", v.name.to_lowercase(), v.words)) {
-                hits.push((rank + (rank == 2) as u8, spot_line(k, v, v.name, p.beat)));
-            }
-        } else if let Some(rank) = fits(&query, v.name, v.words) {
-            hits.push((rank, line(k, v, &v.place, p.beat)));
-        }
-    }
+fn index<'a>(values: impl Iterator<Item = &'a Shown>, near: &Near) -> (Vec<Text>, Vec<Hit<'a>>) {
+    let own = |words: &str| format!("{words} {}", words::search_words(words));
+    let (mut texts, mut hits) = (vec![], vec![]);
     for p in PAGES {
-        if let Some(rank) = fits(&query, p.name, p.words) {
-            hits.insert(0, (rank.min(1), page_line(p, page(p.up).name.trim_start_matches("Home"))));
-        }
+        texts.push(Text::new(&[&tr(p.name), p.name, &own(p.words)], "", near.of(p.id)));
+        hits.push(Hit::Page(p));
         for row in p.parts.iter().flat_map(|x| x.rows) {
-            if let Row::Run(name, _, icon, file, words) = row {
-                hits.extend(fits(&query, name, words).map(|r| (r, run_line(name, p.name, icon, file))));
-            }
-            let Row::Win(name, _, icon, link, words) = row else { continue };
-            if let (Some(rank), false) = (fits(&query, name, words), hits.iter().any(|h| h.1.key == *link && h.1.name == *name)) {
-                hits.push((rank, open_line(name, p.name, icon, link)));
+            if let Row::Run(name, _, _, _, words) | Row::Win(name, _, _, _, words) = row {
+                texts.push(Text::new(&[&tr(name), name], &own(words), near.of(name)));
+                hits.push(Hit::Row(p, row));
             }
         }
     }
-    hits.sort_by_key(|h| h.0);
-    hits.truncate(12);
-    hits.into_iter().map(|h| h.1).collect()
+    for v in values {
+        texts.push(if is_list(v.id) {
+            Text::new(&[&v.place], &format!("{} {} {}", tr(v.name), v.name, own(v.words)), &[]).later()
+        } else {
+            Text::new(&[&tr(v.name), v.name], &own(v.words), near.of(v.id))
+        });
+        hits.push(Hit::Value(v));
+    }
+    (texts, hits)
+}
+
+fn page_of(id: &str) -> Option<&'static Page> {
+    PAGES.iter().find(|p| p.parts.iter().flat_map(|x| x.rows).any(|r| matches!(r, Row::Set(x, _) | Row::All(x) if *x == id)))
+}
+
+fn way(p: &Page) -> String {
+    let up = page(p.up);
+    if p.up.is_empty() || up.id == p.id {
+        tr(p.name).into()
+    } else {
+        format!("{} \u{b7} {}", tr(up.name), tr(p.name))
+    }
+}
+
+fn find(k: &mut Kept, p: &Picture, query: &str, most: usize, short: bool) -> Vec<Line> {
+    let near = std::mem::take(&mut k.near);
+    let (texts, hits) = index(p.values.iter(), &near);
+    let mut out: Vec<Line> = vec![];
+    for (_, i) in seek::rank(query, &near, &texts) {
+        let l = match hits[i] {
+            Hit::Page(at) => {
+                let up = if at.up.is_empty() { "" } else { page(at.up).name };
+                page_line(at, up)
+            }
+            Hit::Row(at, Row::Run(name, _, icon, file, _)) => run_line(name, at.name, icon, file),
+            Hit::Row(at, Row::Win(name, _, icon, link, _)) => open_line(name, at.name, icon, link),
+            Hit::Row(..) => continue,
+            Hit::Value(v) if short => {
+                let mut l = if is_list(v.id) { spot_line(k, v, v.name, p.beat) } else { line(k, v, &v.place, p.beat) };
+                let here = page_of(v.id).map(way).unwrap_or_default();
+                l.note = if v.place.is_empty() || is_list(v.id) { here } else { format!("{here} \u{b7} {}", v.place) }.into();
+                (l.key, l.text) = (v.key.as_str().into(), tr(&v.text));
+                l
+            }
+            Hit::Value(v) if is_list(v.id) => spot_line(k, v, v.name, p.beat),
+            Hit::Value(v) => line(k, v, &v.place, p.beat),
+        };
+        if !out.iter().any(|o| o.key == l.key && o.name == l.name) {
+            out.push(l);
+        }
+        if out.len() == most {
+            break;
+        }
+    }
+    k.near = near;
+    out
+}
+
+pub fn seek(text: &str) {
+    with(|k| {
+        if let Some(p) = k.picture.take() {
+            let lines = find(k, &p, text, QUICK, true);
+            update(&k.quick, lines);
+            k.picture = Some(p);
+        }
+    });
+}
+
+// The page a found setting is on, with its screen picked when it belongs to one.
+pub fn place_of(ui: &App, key: &str) -> Option<String> {
+    let id = key.split_once('|')?.0;
+    let at = page_of(id)?;
+    let screen = with(|k| k.picture.as_ref().and_then(|p| p.screens.iter().position(|s| key.ends_with(&s.path))));
+    if let (Some(i), "display") = (screen, at.id) {
+        look_at(ui, i);
+        Data::get(ui).set_monitor(i as i32);
+    }
+    Some(format!("{GO}{}", at.id))
 }
 
 fn run_line(name: &str, note: &str, icon: &str, file: &str) -> Line {
@@ -627,7 +694,7 @@ fn home(k: &mut Kept, p: &Picture) -> Vec<Line> {
         let Some(v) = p.values.iter().find(|v| v.id == id && (!on_screen || v.key.ends_with(&main))) else { continue };
         let mut l = line(k, v, &v.place, p.beat);
         if id == "app_dark" {
-            (l.key, l.name, l.note) = (DARK.into(), "Dark mode".into(), "Apps and the taskbar".into());
+            (l.key, l.name, l.note) = (DARK.into(), tr("Dark mode"), tr("Apps and the taskbar"));
         }
         out.push(l);
     }
@@ -725,17 +792,17 @@ fn fill(k: &mut Kept, p: &Picture, data: &Data) {
     let view = View {
         id: now.id.into(),
         up: if now.up.is_empty() { "" } else { up.id }.into(),
-        up_name: if now.up.is_empty() { "" } else { up.name }.into(),
+        up_name: tr(if now.up.is_empty() { "" } else { up.name }),
         side: if now.up.is_empty() { now.id } else { up.id }.into(),
         icon: now.icon.into(),
-        name: now.name.into(),
-        lead: screen.map_or(now.name.into(), |s| s.name.as_str().into()),
-        rest: screen.map_or(now.rest.into(), |s| format!("runs at {}\u{a0}×\u{a0}{}, {}\u{a0}Hz.", s.w, s.h, s.hz).into()),
+        name: tr(now.name),
+        lead: tr(screen.map_or(now.name, |s| s.name.as_str())),
+        rest: tr(&screen.map_or(now.rest.into(), |s| format!("runs at {}\u{a0}×\u{a0}{}, {}\u{a0}Hz.", s.w, s.h, s.hz))),
         link: now.link.into(),
     };
     if fresh {
         let parts = now.parts.iter().zip(&k.groups);
-        let groups: Vec<Group> = parts.map(|(x, m)| Group { icon: x.icon.into(), title: x.title.into(), note: x.note.into(), lines: m.clone().into() }).collect();
+        let groups: Vec<Group> = parts.map(|(x, m)| Group { icon: x.icon.into(), title: tr(x.title), note: tr(x.note), lines: m.clone().into() }).collect();
         data.set_groups(ModelRc::new(VecModel::from(groups)));
         data.set_odd(!data.get_odd());
     }
@@ -752,8 +819,8 @@ fn map(p: &Picture) -> Vec<Monitor> {
     p.screens
         .iter()
         .map(|s| Monitor {
-            name: s.name.as_str().into(),
-            note: if s.main { "Main screen".into() } else { format!("{} × {}", s.w, s.h).into() },
+            name: tr(&s.name),
+            note: if s.main { tr("Main screen") } else { format!("{} × {}", s.w, s.h).into() },
             x: dx + (s.x - left) as f32 * scale + 3.,
             y: dy + (s.y - top) as f32 * scale + 3.,
             w: s.w as f32 * scale - 6.,
@@ -766,10 +833,10 @@ fn map(p: &Picture) -> Vec<Monitor> {
 fn question(ask: &Option<Ask>) -> Question {
     let make = |title: String, note: String, yes: &str, no: &str, seconds: i32| Question {
         open: true,
-        title: title.into(),
-        note: note.into(),
-        yes: yes.into(),
-        no: no.into(),
+        title: tr(&title),
+        note: tr(&note),
+        yes: tr(yes),
+        no: tr(no),
         seconds,
         ..Default::default()
     };
@@ -797,7 +864,11 @@ fn days(k: &Kept, p: &Picture, today: DateTime<Local>) -> (Vec<Day>, usize) {
     }
     let days = out
         .into_iter()
-        .map(|(title, items)| Day { title: title.into(), note: count(items.len(), "change", "changes").to_lowercase().into(), items: ModelRc::new(VecModel::from(items)) })
+        .map(|(title, items)| Day {
+            title: title.into(),
+            note: tr(&if words::english() { count(items.len(), "change", "changes").to_lowercase() } else { format!("{} changes", items.len()) }),
+            items: ModelRc::new(VecModel::from(items)),
+        })
         .collect();
     (days, p.entries.len().saturating_sub(shown))
 }
@@ -811,14 +882,17 @@ pub fn show(ui: &App) {
         let lines = home(k, &p);
         update(&k.home, lines);
         fill(k, &p, &data);
-        let lines = find(k, &p);
+        let lines = find(k, &p, &k.query.clone(), FOUND, false);
         update(&k.found, lines);
 
         let today = Local::now();
         let of_today: Vec<&Entry> = p.entries.iter().rev().filter(|e| local(e.at).date_naive() == today.date_naive()).collect();
+        let all = of_today.len();
+        let mut told = HashSet::new();
+        let of_today: Vec<&Entry> = of_today.into_iter().filter(|e| told.insert(&e.key)).collect();
         let n = of_today.len();
         update(&k.today, of_today.iter().take(ON_HOME).map(|e| change(e, &p.values)).collect());
-        data.set_today_more(n.saturating_sub(ON_HOME) as i32);
+        data.set_today_more(all.saturating_sub(n.min(ON_HOME)) as i32);
 
         let elsewhere = of_today.iter().filter(|e| e.by != By::Rivoli).count();
         let (lead, rest) = if !p.prefs.on {
@@ -830,13 +904,14 @@ pub fn show(ui: &App) {
                 0 => "all of them by you, right here.".into(),
                 _ if n == 1 => "and it wasn't from here.".into(),
                 _ if elsewhere == n => "none of them from here.".into(),
-                e => format!("{} of them outside Rivoli.", count(e, "", "").trim().to_lowercase()),
+                e if words::english() => format!("{} of them outside Rivoli.", count(e, "", "").trim().to_lowercase()),
+                e => format!("{e} of them outside Rivoli."),
             };
             let rest = if n == 1 && elsewhere == 0 { "by you, right here.".to_string() } else { rest };
-            (format!("{} changed today,", count(n, "setting", "settings")), rest)
+            (if words::english() { format!("{} changed today,", count(n, "setting", "settings")) } else { format!("{n} settings changed today,") }, rest)
         };
-        data.set_lead(lead.into());
-        data.set_rest(rest.into());
+        data.set_lead(tr(&lead));
+        data.set_rest(tr(&rest));
 
         let (list, older) = days(k, &p, today);
         let same = data.get_days().row_count() == list.len()
@@ -847,10 +922,11 @@ pub fn show(ui: &App) {
         data.set_older(older as i32);
         let (lead, rest) = match p.entries.len() {
             0 => ("No changes yet,".into(), "they'll be listed here by day."),
-            n => (format!("{} so far,", count(n, "change", "changes")), "each with what it was before."),
+            n if words::english() => (format!("{} so far,", count(n, "change", "changes")), "each with what it was before."),
+            n => (format!("{n} changes so far,"), "each with what it was before."),
         };
-        data.set_days_lead(lead.into());
-        data.set_days_rest(rest.into());
+        data.set_days_lead(tr(&lead));
+        data.set_days_rest(tr(rest));
 
         let monitors = map(&p);
         if !data.get_monitors().iter().eq(monitors.iter().cloned()) {
@@ -859,10 +935,10 @@ pub fn show(ui: &App) {
         data.set_monitor(k.monitor as i32);
 
         data.set_keeping(p.prefs.on);
-    data.set_news_auto(!p.prefs.by_hand);
+        data.set_news_auto(!p.prefs.by_hand);
         data.set_levels(p.prefs.levels);
         let watched = p.values.len();
-        data.set_status(if p.prefs.on { format!("Watching {watched} settings") } else { "The history is off".into() }.into());
+        data.set_status(tr(&if p.prefs.on { format!("Watching {watched} settings") } else { "The history is off".into() }));
         k.picture = Some(p);
     });
     if !cfg!(test) {
@@ -887,6 +963,7 @@ pub fn take(ui: &App, p: Picture) {
         theme.set_motion(motion);
     }
     with(|k| k.picture = Some(p));
+    speak(ui, prefs.language);
     wear(ui, prefs.look, prefs.mode, dark);
     show(ui);
     data.set_ready(true);
@@ -971,7 +1048,7 @@ pub fn shows_states() -> bool {
 
 pub fn say(ui: &App, text: &str, link: &str) {
     let data = Data::get(ui);
-    data.set_notice(text.into());
+    data.set_notice(tr(text));
     data.set_notice_link(link.into());
 }
 
@@ -1042,9 +1119,8 @@ pub fn ask_first(ui: &App, job: Job) -> Option<Job> {
         Act::Rename => "my-pc",
         Act::SetClock => "2026-12-31 23:59",
         _ => "Password",
-    }
-    .into();
-    data.set_question(Question { open: true, title: title.into(), note: note.into(), yes: yes.into(), no: "Cancel".into(), seconds: -1, secret, hide, hint });
+    };
+    data.set_question(Question { open: true, title: tr(&title), note: tr(note), yes: tr(yes), no: tr("Cancel"), seconds: -1, secret, hide, hint: tr(hint) });
     with(|k| k.sure = Some(job));
     None
 }
@@ -1069,7 +1145,7 @@ pub fn search(text: &str) {
     with(|k| {
         k.query = text.into();
         if let Some(p) = k.picture.take() {
-            let lines = find(k, &p);
+            let lines = find(k, &p, &k.query.clone(), FOUND, false);
             update(&k.found, lines);
             k.picture = Some(p);
         }
@@ -1086,20 +1162,35 @@ pub fn prepare(ui: &App) {
     with(|k| {
         data.set_home(k.home.clone().into());
         data.set_found(k.found.clone().into());
+        data.set_quick(k.quick.clone().into());
         data.set_today(k.today.clone().into());
     });
-    let sides = PAGES.iter().filter(|p| p.up.is_empty()).map(|p| Side { id: p.id.into(), icon: p.icon.into(), name: p.name.into() });
-    data.set_sides(ModelRc::new(VecModel::from_iter(sides)));
     data.set_question(question(&None));
-    about_rivoli(&data);
+    Words::get(ui).on_t(|s, _| tr(&s));
+    speak(ui, 0);
     wear(ui, 0, 0, None);
     let tints = COLOURS.iter().map(|c| u32::from_str_radix(c.0, 16).unwrap_or(0) | 0xff00_0000);
     data.set_tints(ModelRc::new(VecModel::from_iter(tints.map(slint::Color::from_argb_encoded))));
-    data.set_tint_names(ModelRc::new(VecModel::from_iter(COLOURS.iter().map(|c| SharedString::from(c.1)))));
-    Theme::get(ui).on_words(|s| {
-        let words: Vec<SharedString> = s.split(' ').filter(|w| !w.is_empty()).map(Into::into).collect();
-        ModelRc::new(VecModel::from(words))
+    Theme::get(ui).on_words(|s, _| ModelRc::new(VecModel::from(words::pieces(&s))));
+}
+
+pub fn speak(ui: &App, language: u8) {
+    if !words::choose(ui, language) {
+        return;
+    }
+    let data = Data::get(ui);
+    let sides = PAGES.iter().filter(|p| p.up.is_empty()).map(|p| Side { id: p.id.into(), icon: p.icon.into(), name: tr(p.name) });
+    data.set_sides(ModelRc::new(VecModel::from_iter(sides)));
+    data.set_tint_names(ModelRc::new(VecModel::from_iter(COLOURS.iter().map(|c| tr(c.1)))));
+    about_rivoli(&data);
+    with(|k| {
+        k.near = Near::open(words::tag());
+        k.about.clear();
+        k.credits.clear();
+        k.worn = None;
     });
+    data.set_view(View::default());
+    show(ui);
 }
 
 #[cfg(test)]
@@ -1108,23 +1199,102 @@ mod tests {
 
     #[test]
     fn plain_words_find_things() {
-        let found = |q: &str| {
-            let mut all: Vec<(u8, &str)> = settings::kinds().filter_map(|k| Some((fits(q, k.name, k.words)?, k.name))).collect();
-            all.extend(PAGES.iter().filter_map(|p| Some((fits(q, p.name, p.words)?, p.name))));
-            for row in PAGES.iter().flat_map(|p| p.parts).flat_map(|x| x.rows) {
-                if let Row::Win(name, _, _, _, words) = row {
-                    all.extend(fits(q, name, words).map(|r| (r, *name)));
-                }
-            }
-            all.sort_by_key(|a| a.0);
-            all.into_iter().map(|a| a.1).collect::<Vec<_>>()
-        };
-        assert_eq!(found("hz"), ["Refresh rate"]);
+        let near = Near::open("en");
+        let all = shown();
+        let (texts, hits) = index(all.iter(), &near);
+        let found = |q: &str| seek::rank(q, &near, &texts).into_iter().map(|h| called(&hits[h.1])).collect::<Vec<_>>();
+        assert_eq!(found("hz")[0], "Refresh rate");
         assert!(found("mic")[0].starts_with("Microphone"));
         assert!(found("dark")[0].starts_with("Dark mode"));
-        assert_eq!(found("mouse accel"), ["Enhance pointer precision"]);
+        assert_eq!(found("mouse accel")[0], "Enhance pointer precision");
         assert_eq!(found("wi-fi")[0], "Wi-Fi");
+        assert_eq!(found("sound")[0], "Sound");
+        assert_eq!(found("screen")[0], "Display");
         assert!(found("zzz").is_empty() && found("  ").is_empty() && found("-").is_empty());
+        for (q, want) in [
+            ("screen too yellow", "Night light"),
+            ("my screen is orange", "Night light"),
+            ("loud", "Volume"),
+            ("too loud", "Volume"),
+            ("brigthness", "Brightness"),
+            ("volme", "Volume"),
+            ("blutooth", "Bluetooth"),
+            ("game stutter", "Variable refresh rate"),
+            ("everything is too small", "Scaling"),
+            ("mouse too slow", "Pointer speed"),
+            ("airpods", "Bluetooth"),
+            ("annoying popups", "Notifications"),
+            ("forgot password", "Sign-in options"),
+            ("battery drains", "Power mode"),
+            ("wrong time", "Set the time by itself"),
+            ("pc slow at boot", "Startup"),
+            ("black screen turns off", "Turn the screen off after"),
+        ] {
+            let all = found(q);
+            assert!(all.iter().take(5).any(|n| *n == want), "{q} finds {:?}", &all[..all.len().min(8)]);
+        }
+    }
+
+    fn shown() -> Vec<Shown> {
+        let of = |k: &settings::Kind| Shown {
+            key: format!("{}|", k.id),
+            id: k.id,
+            name: k.name,
+            text: String::new(),
+            control: Control::Open,
+            words: k.words,
+            link: k.link,
+            level: k.level,
+            place: String::new(),
+            value: String::new(),
+        };
+        settings::kinds().map(of).filter(|v| !is_list(v.id)).collect()
+    }
+
+    fn called(h: &Hit) -> &'static str {
+        match h {
+            Hit::Value(v) => v.name,
+            Hit::Page(p) => p.name,
+            Hit::Row(_, Row::Win(n, ..) | Row::Run(n, ..)) => n,
+            Hit::Row(..) => "",
+        }
+    }
+
+    #[test]
+    fn own_words_find_things() {
+        let missed = RefCell::new(vec![]);
+        for (tag, asked) in [
+            ("de", ["helligkeit", "auflösung", "maus", "bildschirm zu gelb", "zu laut", "helligkiet"]),
+            ("fr", ["luminosite", "resolution", "souris", "écran trop jaune", "trop fort", "luminosté"]),
+            ("es", ["brillo", "resolucion", "raton", "pantalla muy amarilla", "muy alto", "brilo"]),
+            ("it", ["luminosità", "risoluzione", "mouse", "schermo troppo giallo", "troppo forte", "luminosta"]),
+            ("pt-BR", ["brilho", "resolução", "mouse", "tela muito amarela", "muito alto", "brilo"]),
+            ("nl", ["helderheid", "resolutie", "muis", "scherm te geel", "te hard", "helderhied"]),
+            ("pl", ["jasność", "rozdzielczość", "mysz", "ekran za żółty", "za głośno", "jasnośc"]),
+            ("tr", ["parlaklik", "cozunurluk", "fare", "ekran çok sarı", "çok yüksek", "parlklik"]),
+            ("ru", ["яркость", "разреш", "мышь", "экран слишком желтый", "слишком громко", "яркотсь"]),
+            ("uk", ["яскравість", "роздільна", "миша", "екран занадто жовтий", "занадто гучно", "яскравсіть"]),
+            ("ja", ["明るさ", "解像", "マウス", "画面が黄色い", "音がうるさい", "明るさ"]),
+            ("ko", ["밝기", "해상", "마우스", "화면이 너무 노란색", "너무 시끄러워", "밝기"]),
+            ("zh-Hans", ["亮度", "分辨", "鼠标", "屏幕太黄", "太吵了", "亮度"]),
+        ] {
+            words::speak(tag);
+            let near = Near::open(tag);
+            let all = shown();
+            let (texts, hits) = index(all.iter(), &near);
+            let finds = |q: &str, want: &str| {
+                let all: Vec<&str> = seek::rank(q, &near, &texts).into_iter().take(FOUND).map(|h| called(&hits[h.1])).collect();
+                if !all.contains(&want) {
+                    missed.borrow_mut().push(format!("{tag}: {q} finds {all:?}, not {want}"));
+                }
+            };
+            for (q, want) in asked.into_iter().zip(["Brightness", "Resolution", "Mouse", "Night light", "Volume", "Brightness"]) {
+                finds(q, want);
+            }
+            finds("mouse", "Mouse");
+        }
+        words::speak("en");
+        assert!(missed.borrow().is_empty(), "{:#?}", missed.borrow());
     }
 
     #[test]

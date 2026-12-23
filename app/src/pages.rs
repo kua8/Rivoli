@@ -778,7 +778,7 @@ pub static PAGES: &[Page] = &[
         icon: "look",
         name: "Rivoli's look",
         rest: "is yours to pick.",
-        words: "theme color colour skin appearance dark light app",
+        words: "theme color colour skin appearance dark light app language",
         link: "",
         parts: &[],
     },

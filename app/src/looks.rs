@@ -167,7 +167,7 @@ pub fn wear(ui: &App, look: u8, own: Option<u32>) {
         data.set_glow(g);
     }
     data.set_skin(i as i32);
-    let all = LOOKS.iter().enumerate().map(|(i, l)| Skin { name: l.name.into(), night: colors(i, true, own), day: colors(i, false, own) });
+    let all = LOOKS.iter().enumerate().map(|(i, l)| Skin { name: crate::words::tr(l.name), night: colors(i, true, own), day: colors(i, false, own) });
     data.set_skins(ModelRc::new(VecModel::from_iter(all)));
 }
 

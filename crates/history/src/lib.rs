@@ -5,6 +5,7 @@ use std::{fs, io};
 
 const FILE: &str = "history.json";
 const KEEP_FOR: i64 = 90 * 24 * 60 * 60;
+const ONE_MOVE: i64 = 60;
 
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
 pub enum By {
@@ -34,6 +35,7 @@ pub struct Seen {
     pub place: String,
     pub value: String,
     pub level: bool,
+    pub slides: bool,
     pub text: fn(&str) -> String,
 }
 
@@ -55,6 +57,8 @@ pub struct Prefs {
     // Only look for a new Rivoli when asked.
     #[serde(default)]
     pub by_hand: bool,
+    #[serde(default)]
+    pub language: u8,
 }
 
 #[derive(Default, Serialize, Deserialize)]
@@ -91,7 +95,7 @@ impl Store {
     }
 
     pub fn prefs(&self) -> Prefs {
-        self.saved.prefs.unwrap_or(Prefs { on: true, levels: false, look: 0, mode: 0, by_hand: false })
+        self.saved.prefs.unwrap_or(Prefs { on: true, levels: false, look: 0, mode: 0, by_hand: false, language: 0 })
     }
 
     pub fn set_prefs(&mut self, p: Prefs) {
@@ -114,6 +118,13 @@ impl Store {
 
     pub fn clear(&mut self) {
         self.saved.entries.clear();
+    }
+
+    pub fn fold(&mut self, slides: impl Fn(&str) -> bool) {
+        for e in std::mem::take(&mut self.saved.entries) {
+            let slides = slides(&e.key);
+            add(&mut self.saved.entries, e, slides);
+        }
     }
 
     pub fn accept(&mut self, now: Vec<Seen>) {
@@ -147,11 +158,25 @@ impl Store {
                 continue;
             }
             let id = self.saved.entries.iter().map(|e| e.id).max().unwrap_or(0) + 1;
-            self.saved.entries.push(Entry { id, at, by, key: s.key, name: s.name, place: s.place, old, new: s.value, old_text, new_text, undone: false });
+            let e = Entry { id, at, by, key: s.key, name: s.name, place: s.place, old, new: s.value, old_text, new_text, undone: false };
+            add(&mut self.saved.entries, e, s.slides);
         }
         let before = self.saved.entries.len();
         self.saved.entries.retain(|e| at - e.at < KEEP_FOR);
         changed || before != self.saved.entries.len()
+    }
+}
+
+// A dial or a slider passes many values on its way, but that is one change.
+fn add(all: &mut Vec<Entry>, e: Entry, slides: bool) {
+    let last = all.iter().rposition(|x| x.key == e.key).filter(|_| slides);
+    let Some(i) = last.filter(|i| !all[*i].undone && !e.undone && all[*i].by == e.by && (0..=ONE_MOVE).contains(&(e.at - all[*i].at))) else {
+        all.push(e);
+        return;
+    };
+    let first = all.remove(i);
+    if first.old != e.new {
+        all.push(Entry { id: first.id, old: first.old, old_text: first.old_text, ..e });
     }
 }
 
@@ -160,7 +185,7 @@ mod tests {
     use super::*;
 
     fn seen(key: &str, value: &str, level: bool) -> Vec<Seen> {
-        vec![Seen { key: key.into(), name: key.into(), place: String::new(), value: value.into(), level, text: |v| format!("<{v}>") }]
+        vec![Seen { key: key.into(), name: key.into(), place: String::new(), value: value.into(), level, slides: level, text: |v| format!("<{v}>") }]
     }
 
     fn store(name: &str) -> Store {
@@ -195,10 +220,10 @@ mod tests {
         s.see(seen("v|", "1", true), By::Outside, 10);
         s.see(seen("v|", "2", true), By::Outside, 11);
         assert!(s.entries().is_empty());
-        s.set_prefs(Prefs { on: true, levels: true, look: 0, mode: 0, by_hand: false });
+        s.set_prefs(Prefs { on: true, levels: true, look: 0, mode: 0, by_hand: false, language: 0 });
         s.see(seen("v|", "3", true), By::Outside, 12);
         assert_eq!((s.entries().len(), s.entries()[0].old.as_str()), (1, "2"));
-        s.set_prefs(Prefs { on: false, levels: true, look: 0, mode: 0, by_hand: false });
+        s.set_prefs(Prefs { on: false, levels: true, look: 0, mode: 0, by_hand: false, language: 0 });
         s.see(seen("v|", "4", true), By::Outside, 13);
         assert_eq!(s.entries().len(), 1);
     }
@@ -237,5 +262,45 @@ mod tests {
         let s = Store::open(s.dir.clone());
         assert!(s.entries().is_empty() && s.dir.join("history.damaged.json").exists());
         let _ = fs::remove_dir_all(&s.dir);
+    }
+
+    #[test]
+    fn one_turn_of_a_dial_is_one_change() {
+        let mut s = store("dial");
+        s.set_prefs(Prefs { on: true, levels: true, look: 0, mode: 0, by_hand: false, language: 0 });
+        s.see(seen("v|", "32", true), By::Outside, 100);
+        for (v, at) in [("30", 101), ("34", 101), ("22", 102), ("24", 130)] {
+            s.see(seen("v|", v, true), By::Outside, at);
+        }
+        let turned = |s: &Store| s.entries().iter().map(|e| (e.old.clone(), e.new.clone(), e.at)).collect::<Vec<_>>();
+        assert_eq!(turned(&s), [("32".into(), "24".into(), 130)]);
+        s.see(seen("v|", "40", true), By::Outside, 300);
+        assert_eq!(s.entries().len(), 2);
+        s.see(seen("v|", "24", true), By::Outside, 310);
+        assert_eq!(turned(&s), [("32".into(), "24".into(), 130)]);
+        s.see(seen("v|", "50", true), By::Rivoli, 140);
+        assert_eq!(s.entries().len(), 2);
+    }
+
+    #[test]
+    fn a_switch_flipped_twice_is_two_changes() {
+        let mut s = store("switch");
+        s.see(seen("a|", "1", false), By::Outside, 10);
+        s.see(seen("a|", "2", false), By::Outside, 11);
+        s.see(seen("a|", "1", false), By::Outside, 12);
+        assert_eq!(s.entries().len(), 2);
+    }
+
+    #[test]
+    fn an_older_history_folds_too() {
+        let mut s = store("fold");
+        s.set_prefs(Prefs { on: true, levels: true, look: 0, mode: 0, by_hand: false, language: 0 });
+        for (v, at) in [("1", 1), ("2", 2), ("3", 3), ("4", 200)] {
+            let mut one = seen("v|", v, true);
+            one[0].slides = false;
+            s.see(one, By::Outside, at);
+        }
+        s.fold(|_| true);
+        assert_eq!(s.entries().iter().map(|e| (e.old.as_str(), e.new.as_str())).collect::<Vec<_>>(), [("1", "3"), ("3", "4")]);
     }
 }

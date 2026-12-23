@@ -63,6 +63,9 @@ export global Data {
     // Flips with every page, so each one starts at the top with its own headline.
     in-out property <bool> odd;
     in property <[Line]> found;
+    in property <[Line]> quick;
+    in-out property <string> spot;
+    in-out property <length> spot-y: -1px;
     in property <[Change]> today;
     in property <int> today-more;
     in property <[Day]> days;
@@ -92,12 +95,15 @@ export global Data {
     in property <[Skin]> skins;
     in property <int> skin;
     in property <int> mode;
+    in property <[string]> languages;
+    in property <int> language;
     in property <string> version;
     in property <string> details;
     in property <[Line]> copy;
     in property <[Line]> credits;
     in property <[string]> license;
     callback wear(look: int, mode: int);
+    callback speak(pick: int);
 
     callback flip(key: string, on: bool);
     callback slide(key: string, at: float);
@@ -107,6 +113,8 @@ export global Data {
     callback act(key: string, second: bool);
     callback look-at(monitor: int);
     callback search(text: string);
+    callback seek(text: string);
+    callback jump(key: string);
     callback undo(id: int);
     callback prefs(on: bool, levels: bool);
     callback clear();

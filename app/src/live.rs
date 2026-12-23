@@ -207,7 +207,7 @@ fn quiet_settings_go_out_and_back() {
     let _restore = Restore(before.clone());
     let only = std::env::var("RIVOLI_ONLY").unwrap_or_default();
     let mut l = Live::open(PathBuf::from(std::env::var("RIVOLI_LIVE").expect("RIVOLI_LIVE")).join("quiet"));
-    l.tell.send(Do::Prefs(Prefs { on: true, levels: true, look: 0, mode: 0, by_hand: false })).unwrap();
+    l.tell.send(Do::Prefs(Prefs { on: true, levels: true, look: 0, mode: 0, by_hand: false, language: 0 })).unwrap();
     l.rest(300);
     let mut bad = vec![];
     let mut done = std::collections::HashSet::new();

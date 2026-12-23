@@ -1,4 +1,4 @@
-import { Theme, Palette, Icon, Tap, Button, Look, Logo, Headline, Scroller, Picker, Tray, Switch } from "parts.slint";
+import { Theme, Palette, Icon, Tap, Button, Look, Logo, Headline, Scroller, Picker, Tray, Switch, Words, Ring } from "parts.slint";
 import { Data, Skin } from "data.slint";
 import { BackLink, Lines } from "screens.slint";
 
@@ -41,28 +41,28 @@ export component AboutRivoli inherits Scroller {
         clip: true;
         Image { width: 100%; height: 100%; image-fit: cover; image-rendering: smooth; source: Data.glow; horizontal-alignment: right; }
         Logo { x: 32px; y: 32px; size: 64px; }
-        Text { x: 32px; y: 108px; text: "Rivoli"; color: #ffffff; font-family: "PM Display"; font-size: 40px; letter-spacing: -1px; }
-        Text { x: 32px; y: 160px; text: "Windows Settings, rebuilt to be quick."; color: #a3a8b8; font-size: 15px; }
+        Text { x: 32px; y: 108px; text: "Rivoli"; color: #ffffff; font-family: Words.head-font; font-size: 40px; letter-spacing: -1px; }
+        Text { x: 32px; y: 160px; text: Words.s("Windows Settings, rebuilt to be quick."); color: #a3a8b8; font-size: 15px; }
         HorizontalLayout {
             x: 32px;
             y: parent.height - 62px;
             height: 30px;
             spacing: 8px;
             alignment: start;
-            Chip { text: "Version " + Data.version; }
-            Chip { text: "Made in Rust"; }
-            Chip { text: "Free and open source"; }
+            Chip { text: Words.s("Version") + " " + Data.version; }
+            Chip { text: Words.s("Made in Rust"); }
+            Chip { text: Words.s("Free and open source"); }
         }
     }
     HorizontalLayout {
         spacing: 12px;
-        Fact { icon: "power"; title: "Native"; note: "Rust and Slint, with no web page inside. It opens in a blink and rests at zero."; }
-        Fact { icon: "lock"; title: "Private"; note: "No account and no telemetry. What it remembers stays on this PC."; }
-        Fact { icon: "history"; title: "Easy to undo"; note: "Settings that change are listed with what they were before."; }
+        Fact { icon: "power"; title: Words.s("Native"); note: Words.s("Rust and Slint, with no web page inside. It opens in a blink and rests at zero."); }
+        Fact { icon: "lock"; title: Words.s("Private"); note: Words.s("No account and no telemetry. What it remembers stays on this PC."); }
+        Fact { icon: "history"; title: Words.s("Easy to undo"); note: Words.s("Settings that change are listed with what they were before."); }
     }
     Tray {
         icon: "windows";
-        title: "This copy";
+        title: Words.s("This copy");
         Lines { lines: Data.copy; }
         HorizontalLayout {
             padding: 12px;
@@ -70,7 +70,7 @@ export component AboutRivoli inherits Scroller {
             spacing: 10px;
             alignment: start;
             Button {
-                label: root.copied ? "Copied" : "Copy the details";
+                label: root.copied ? Words.s("Copied") : Words.s("Copy the details");
                 done: root.copied;
                 arrow: false;
                 clicked => { board.select-all(); board.copy(); root.copied = true; }
@@ -81,7 +81,7 @@ export component AboutRivoli inherits Scroller {
     }
     Tray {
         icon: "update";
-        title: "New versions";
+        title: Words.s("New versions");
         VerticalLayout {
             padding: 18px;
             padding-left: 20px;
@@ -93,10 +93,10 @@ export component AboutRivoli inherits Scroller {
                     horizontal-stretch: 1;
                     alignment: center;
                     spacing: 3px;
-                    Text { text: "Look by itself"; color: Theme.text; font-size: 14px; }
-                    Text { text: "Asks GitHub once a day. Nothing about your settings is sent"; color: Theme.soft; font-size: 12.5px; wrap: word-wrap; }
+                    Text { text: Words.s("Look by itself"); color: Theme.text; font-size: 14px; }
+                    Text { text: Words.s("Asks GitHub once a day. Nothing about your settings is sent"); color: Theme.soft; font-size: 12.5px; wrap: word-wrap; }
                 }
-                VerticalLayout { alignment: center; Switch { label: "Look for new versions by itself"; on: Data.news-auto; clicked => { Data.news-by-itself(!Data.news-auto); } } }
+                VerticalLayout { alignment: center; Switch { label: Words.s("Look for new versions by itself"); on: Data.news-auto; clicked => { Data.news-by-itself(!Data.news-auto); } } }
             }
             HorizontalLayout {
                 spacing: 16px;
@@ -107,15 +107,15 @@ export component AboutRivoli inherits Scroller {
                         height: 34px;
                         arrow: false;
                         enabled: !Data.news-busy;
-                        label: Data.news-go != "" ? Data.news-go : "Look now";
+                        label: Data.news-go != "" ? Data.news-go : Words.s("Look now");
                         clicked => { if Data.news-go != "" { Data.news-get(); } else { Data.news-look(); } }
                     }
                 }
             }
         }
     }
-    Tray { icon: "file"; title: "License and credits"; note: "Built with other people's open source work"; Lines { lines: Data.credits; } }
-    Text { text: "Made by Kua. Rivoli isn't made by or connected to Microsoft. Windows is a trademark of Microsoft."; color: Theme.soft; font-size: 12.5px; wrap: word-wrap; }
+    Tray { icon: "file"; title: Words.s("License and credits"); note: Words.s("Built with other people's open source work"); Lines { lines: Data.credits; } }
+    Text { text: Words.s("Made by Kua. Rivoli isn't made by or connected to Microsoft. Windows is a trademark of Microsoft."); color: Theme.soft; font-size: 12.5px; wrap: word-wrap; }
 }
 
 component Sketch inherits Rectangle {
@@ -151,7 +151,7 @@ component SkinCard inherits Tap {
     accessible-item-selected: on;
     Rectangle {
         border-radius: 22px;
-        background: on ? Theme.blue : root.pressed ? Theme.pill-hover : root.hover ? Theme.pill : Theme.tray;
+        background: root.pressed ? Theme.pill-hover : root.hover ? Theme.pill : Theme.tray;
         animate background { duration: 140ms; }
         Rectangle {
             x: 3px;
@@ -161,9 +161,10 @@ component SkinCard inherits Tap {
             border-radius: 19px;
             background: root.hover ? Theme.lift : Theme.card;
             Sketch { x: 5px; y: 5px; width: parent.width - 10px; height: 96px; border-radius: 15px; c: Theme.dark ? skin.night : skin.day; }
-            Text { x: 14px; y: 109px; text: skin.name; color: Theme.text; font-size: 13.5px; }
+            Text { x: 14px; y: 109px; width: parent.width - (on ? 48px : 24px); text: skin.name; color: Theme.text; font-size: 13.5px; overflow: elide; }
             if on: Icon { x: parent.width - 30px; y: 109px; name: "check"; size: 17px; tint: Theme.blue; }
         }
+        if on: Ring { round: 22px; thick: 3px; }
     }
 }
 
@@ -191,16 +192,35 @@ export component Skins inherits Scroller {
             padding-right: 14px;
             spacing: 14px;
             VerticalLayout { alignment: center; Icon { name: "night"; size: 20px; } }
-            Text { text: "Light or dark"; color: Theme.text; font-size: 14px; vertical-alignment: center; horizontal-stretch: 1; }
+            Text { text: Words.s("Light or dark"); color: Theme.text; font-size: 14px; vertical-alignment: center; horizontal-stretch: 1; }
             VerticalLayout {
                 alignment: center;
                 Picker {
                     width: 216px;
-                    label: "Light or dark, " + self.text;
-                    options: ["Same as Windows", "Always dark", "Always light"];
+                    label: Words.s("Light or dark") + ", " + self.text;
+                    options: [Words.s("Same as Windows"), Words.s("Always dark"), Words.s("Always light")];
                     text: self.options[Data.mode];
                     pick: Data.mode;
                     choose(i) => { Data.wear(Data.skin, i); }
+                }
+            }
+        }
+        HorizontalLayout {
+            height: 64px;
+            padding-left: 14px;
+            padding-right: 14px;
+            spacing: 14px;
+            VerticalLayout { alignment: center; Icon { name: "globe"; size: 20px; } }
+            Text { text: Words.s("Language of Rivoli"); color: Theme.text; font-size: 14px; vertical-alignment: center; horizontal-stretch: 1; }
+            VerticalLayout {
+                alignment: center;
+                Picker {
+                    width: 216px;
+                    label: Words.s("Language of Rivoli") + ", " + self.text;
+                    options: Data.languages;
+                    text: self.options[Data.language];
+                    pick: Data.language;
+                    choose(i) => { Data.speak(i); }
                 }
             }
         }
