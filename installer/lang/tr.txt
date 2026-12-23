@@ -1,0 +1,62 @@
+Windows Ayarları'nın hızlı hâli.
+Yalnızca senin için, bu yüzden yönetici izni istemez. {} MB yer kaplar.
+Rivoli açık, o yüzden önce kapanır.
+hazır.
+Sende {} var. Geçmişin ve görünümlerin kalır.
+daha eski bir sürüm
+yüklü.
+Bir şey bozulduysa yeniden yükle. Geçmişin ve görünümlerin kalır.
+Yeniden yükle
+Daha yeni bir Rivoli
+zaten burada.
+Sende {} var, bu ise {}. Geri dönmek daha yeni bir geçmişi karıştırabilir.
+Eski sürümü yükle
+Windows ayarların olduğu gibi kalır.
+Rivoli kaldırılsın mı?
+Başka hiçbir şey değişmez.
+Kapalı olduğundan emin olunuyor
+Paket açılıyor
+Rivoli yerine konuyor
+Başlat menüsüne ekleniyor
+Windows'a haber veriliyor
+Rivoli çıkarılıyor
+Geçmişi siliniyor
+Ortalık toplanıyor
+Geçmişi de gitti.
+Geri dönersen diye geçmişi duruyor.
+Rivoli gitti.
+Denediğin için teşekkürler.
+Rivoli hazır.
+Onu Başlat menüsünde bul.
+Windows tuşuna bas ve Rivoli yaz.
+Rivoli'yi aç
+Ayrıntılar geçici klasöründeki Rivoli-Setup.log dosyasında.
+Rivoli tamamen kaldırılmadı.
+Hiçbir şey değiştirilmedi.
+Geçmişini de sil
+Masaüstüne simge koy
+Bu kurulumun içinde Rivoli yok. Yeniden indir.
+Rivoli kendini kaldırmaya başlayamadı. {}
+Kurulum kapanmak zorunda kaldı. {}
+Bu sürücü dolu. Biraz yer açıp yeniden dene.
+Windows, Rivoli'nin klasöründe değişikliğe izin vermedi. Bir antivirüs tutuyor olabilir.
+Başka bir program Rivoli'nin dosyalarını kullanıyor. Onu kapatıp yeniden dene.
+Windows, Rivoli'nin dosyalarını yazamadı.
+Windows, uygulamaların nereye gideceğini söyleyemedi.
+Rivoli hâlâ açık. Kapatıp yeniden dene.
+Bu indirme bozuk. Kurulumu yeniden indir.
+Windows, Rivoli'yi Başlat menüsüne almadı.
+Windows masaüstünde simgeye izin vermedi. O anahtarı kapatıp yeniden dene.
+Windows, Rivoli'yi uygulama listesine eklemedi.
+Windows, Rivoli'yi uygulama listesinden çıkarmadı.
+Kalsın
+Bu olmadı.
+Yükleniyor:
+Kaldırılıyor:
+Rivoli.
+Yükle
+Güncelle
+Kaldır
+Kapat
+Yeniden dene
+Simge durumuna küçült

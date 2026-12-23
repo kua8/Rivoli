@@ -1,8 +1,11 @@
 #![cfg_attr(not(test), windows_subsystem = "windows")]
 
+#[path = "../../app/src/lines.rs"]
+mod lines;
 mod packet;
 mod setup;
 mod win;
+mod words;
 
 use std::cell::Cell;
 use std::cmp::Ordering;
@@ -12,7 +15,8 @@ use std::time::Duration;
 
 use raw_window_handle::{HasWindowHandle, RawWindowHandle};
 use setup::{Oops, Parts, Places, Step};
-use slint::{CloseRequestResponse, Color, ComponentHandle, Global, ModelRc, SharedString, Timer, VecModel};
+use slint::{CloseRequestResponse, Color, ComponentHandle, Global, ModelRc, Timer, VecModel};
+use words::{fill, join, tr};
 
 slint::include_modules!();
 
@@ -36,10 +40,8 @@ fn dress(ui: &Setup) {
         blue: colour(0x5b5cff),
         blue_wash: colour(0x17183a),
     });
-    theme.on_words(|s| {
-        let words: Vec<SharedString> = s.split(' ').filter(|w| !w.is_empty()).map(Into::into).collect();
-        ModelRc::new(VecModel::from(words))
-    });
+    theme.on_words(|s, _| ModelRc::new(VecModel::from(lines::pieces(&s, words::now()))));
+    Words::get(ui).on_t(|s, _| tr(&s).into());
 }
 
 struct Say<'a> {
@@ -51,11 +53,11 @@ struct Say<'a> {
 }
 
 fn say(ui: &Setup, stage: Stage, s: Say) {
-    ui.set_lead(s.lead.into());
-    ui.set_rest(s.rest.into());
-    ui.set_note(s.note.into());
-    ui.set_main(s.main.into());
-    ui.set_other(s.other.into());
+    ui.set_lead(tr(s.lead).into());
+    ui.set_rest(tr(s.rest).into());
+    ui.set_note(tr(s.note).into());
+    ui.set_main(tr(s.main).into());
+    ui.set_other(tr(s.other).into());
     ui.set_stage(stage);
 }
 
@@ -68,25 +70,31 @@ struct Facts {
 
 fn welcome(ui: &Setup, f: &Facts) {
     let new = &f.version;
-    let closes = if f.open { " Rivoli is open, so it closes first." } else { "" };
+    let closes = if f.open { "Rivoli is open, so it closes first." } else { "" };
     let (lead, rest, note, main) = match &f.had {
-        None => ("Rivoli".to_string(), "is Windows Settings, rebuilt to be quick.", format!("Just for you, so no admin needed. It takes {} MB.", f.size), "Install"),
+        None => ("Rivoli".to_string(), "is Windows Settings, rebuilt to be quick.", fill("Just for you, so no admin needed. It takes {} MB.", &[&f.size.to_string()]), "Install"),
         Some(old) => match setup::newer(new, old) {
-            Ordering::Greater => {
-                (format!("Rivoli {new}"), "is ready.", format!("You have {}. Your history and looks stay.{closes}", if old.is_empty() { "an older one" } else { old }), "Update")
-            }
-            Ordering::Equal => (format!("Rivoli {new}"), "is installed.", format!("Install it again if something broke. Your history and looks stay.{closes}"), "Install again"),
-            Ordering::Less => {
-                ("A newer Rivoli".into(), "is here.", format!("You have {old}, and this is {new}. Going back can confuse a newer history.{closes}"), "Install the older one")
-            }
+            Ordering::Greater => (
+                format!("Rivoli {new}"),
+                "is ready.",
+                join(fill("You have {}. Your history and looks stay.", &[&if old.is_empty() { tr("an older one") } else { old.clone() }]), closes),
+                "Update",
+            ),
+            Ordering::Equal => (format!("Rivoli {new}"), "is installed.", join(tr("Install it again if something broke. Your history and looks stay."), closes), "Install again"),
+            Ordering::Less => (
+                "A newer Rivoli".into(),
+                "is here.",
+                join(fill("You have {}, and this is {}. Going back can confuse a newer history.", &[old, new]), closes),
+                "Install the older one",
+            ),
         },
     };
     say(ui, Stage::Ready, Say { lead: &lead, rest, note: &note, main, other: "" });
 }
 
 fn goodbye(ui: &Setup, open: bool) {
-    let note = if open { "Your Windows settings stay as they are. Rivoli is open, so it closes first." } else { "Your Windows settings stay as they are." };
-    say(ui, Stage::Ready, Say { lead: "Remove Rivoli?", rest: "Nothing else changes.", note, main: "Remove", other: "Keep it" });
+    let note = join(tr("Your Windows settings stay as they are."), if open { "Rivoli is open, so it closes first." } else { "" });
+    say(ui, Stage::Ready, Say { lead: "Remove Rivoli?", rest: "Nothing else changes.", note: &note, main: "Remove", other: "Keep it" });
 }
 
 fn follow(ui: &Setup, removing: bool, step: Step) {
@@ -101,7 +109,7 @@ fn follow(ui: &Setup, removing: bool, step: Step) {
         Step::Forgetting => ("Deleting its history", 0.75),
         Step::Listing => ("Tidying up", 0.94),
     };
-    ui.set_step(text.into());
+    ui.set_step(tr(text).into());
     ui.set_power(if removing { 1. - at } else { at });
 }
 
@@ -120,14 +128,14 @@ fn finish(ui: &Setup, removing: bool, done: Result<(), Oops>) {
             Say { lead: "Rivoli is on.", rest: "Find it in the Start menu.", note: "Press the Windows key and type Rivoli.", main: "Open Rivoli", other: "Close" },
         ),
         Err(e) => {
-            let log = if setup::log(&e) { " The details are in Rivoli-Setup.log in your temp folder." } else { "" };
+            let log = if setup::log(&e) { "The details are in Rivoli-Setup.log in your temp folder." } else { "" };
             say(
                 ui,
                 Stage::Failed,
                 Say {
                     lead: "That didn't work.",
                     rest: if removing { "Rivoli isn't fully removed." } else { "Nothing was changed." },
-                    note: &format!("{}{log}", e.plain),
+                    note: &join(tr(&e.plain), log),
                     main: "Try again",
                     other: "Close",
                 },
@@ -136,16 +144,20 @@ fn finish(ui: &Setup, removing: bool, done: Result<(), Oops>) {
     }
 }
 
-fn work(ui: &Setup, removing: bool, busy: &Rc<Cell<bool>>) {
-    busy.set(true);
-    let option = ui.get_option();
+fn begin(ui: &Setup, removing: bool) {
     ui.set_stage(Stage::Busy);
-    ui.set_lead(if removing { "Removing" } else { "Installing" }.into());
-    ui.set_rest("Rivoli.".into());
+    ui.set_lead(tr(if removing { "Removing" } else { "Installing" }).into());
+    ui.set_rest(tr("Rivoli.").into());
     ui.set_step("".into());
     if removing {
         ui.set_whole(false);
     }
+}
+
+fn work(ui: &Setup, removing: bool, busy: &Rc<Cell<bool>>) {
+    busy.set(true);
+    let option = ui.get_option();
+    begin(ui, removing);
     let weak = ui.as_weak();
     std::thread::spawn(move || {
         win::start_thread();
@@ -194,13 +206,14 @@ fn prepare(ui: &Setup, removing: bool) {
     ui.set_removing(removing);
     ui.set_power(if removing { 1. } else { 0. });
     ui.set_whole(removing);
-    ui.set_option_text(if removing { "Delete its history too" } else { "Put an icon on the desktop" }.into());
+    ui.set_option_text(tr(if removing { "Delete its history too" } else { "Put an icon on the desktop" }).into());
 }
 
 fn run(removing: bool) -> Result<(), slint::PlatformError> {
     slint::BackendSelector::new().backend_name("winit".into()).renderer_name("software".into()).select()?;
     let ui = Setup::new()?;
     Theme::get(&ui).set_motion(win::motion());
+    words::speak(&ui, &lines::of_windows());
     prepare(&ui, removing);
     win::start_thread();
     let places = Places::real().map_err(|e| slint::PlatformError::Other(e.plain))?;
@@ -260,7 +273,7 @@ fn start() -> i32 {
         match Places::real().map(|p| setup::step_outside(&p, &args)) {
             Ok(Ok(true)) => return 0,
             Ok(Err(e)) => {
-                win::fatal(&format!("Rivoli couldn't start removing itself. {e}"));
+                win::fatal(&words::at_start("Rivoli couldn't start removing itself. {}", &e.to_string()));
                 return 1;
             }
             _ => {}
@@ -281,7 +294,7 @@ fn start() -> i32 {
         return 0;
     }
     if let Err(e) = run(removing) {
-        win::fatal(&format!("The setup had to close. {e}"));
+        win::fatal(&words::at_start("The setup had to close. {}", &e.to_string()));
         return 1;
     }
     0

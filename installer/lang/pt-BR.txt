@@ -1,0 +1,62 @@
+é as Configurações do Windows, refeitas para serem rápidas.
+Só para você, então não precisa de admin. Ocupa {} MB.
+O Rivoli está aberto, então ele fecha antes.
+está pronto.
+Você tem {}. Seu histórico e seus visuais ficam.
+uma versão mais antiga
+está instalado.
+Instale de novo se algo quebrou. Seu histórico e seus visuais ficam.
+Instalar de novo
+Um Rivoli mais novo
+já está aqui.
+Você tem a {}, e esta é a {}. Voltar pode confundir um histórico mais novo.
+Instalar a mais antiga
+Suas configurações do Windows ficam como estão.
+Remover o Rivoli?
+Nada mais muda.
+Conferindo se está fechado
+Descompactando
+Colocando o Rivoli no lugar
+Adicionando ao menu Iniciar
+Avisando o Windows
+Tirando o Rivoli
+Apagando o histórico
+Arrumando tudo
+O histórico também se foi.
+O histórico fica guardado, caso você volte.
+O Rivoli se foi.
+Obrigado por experimentar.
+O Rivoli está pronto.
+Encontre-o no menu Iniciar.
+Aperte a tecla Windows e digite Rivoli.
+Abrir o Rivoli
+Os detalhes estão em Rivoli-Setup.log na sua pasta temporária.
+O Rivoli não foi removido por completo.
+Nada foi mudado.
+Apagar também o histórico
+Pôr um ícone na área de trabalho
+Este instalador está sem o Rivoli. Baixe de novo.
+O Rivoli não conseguiu começar a se remover. {}
+O instalador precisou fechar. {}
+Esta unidade está cheia. Libere espaço e tente de novo.
+O Windows não permitiu mudar a pasta do Rivoli. Um antivírus pode estar segurando.
+Outro programa está usando os arquivos do Rivoli. Feche-o e tente de novo.
+O Windows não conseguiu gravar os arquivos do Rivoli.
+O Windows não conseguiu dizer onde ficam os apps.
+O Rivoli ainda está aberto. Feche-o e tente de novo.
+Este download está danificado. Baixe o instalador de novo.
+O Windows não deixou o Rivoli entrar no menu Iniciar.
+O Windows não permitiu um ícone na área de trabalho. Desligue essa opção e tente de novo.
+O Windows não adicionou o Rivoli à lista de apps.
+O Windows não tirou o Rivoli da lista de apps.
+Manter
+Não funcionou.
+Instalando
+Removendo
+o Rivoli.
+Instalar
+Atualizar
+Remover
+Fechar
+Tentar de novo
+Minimizar

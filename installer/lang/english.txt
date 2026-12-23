@@ -1,0 +1,62 @@
+is Windows Settings, rebuilt to be quick.
+Just for you, so no admin needed. It takes {} MB.
+Rivoli is open, so it closes first.
+is ready.
+You have {}. Your history and looks stay.
+an older one
+is installed.
+Install it again if something broke. Your history and looks stay.
+Install again
+A newer Rivoli
+is here.
+You have {}, and this is {}. Going back can confuse a newer history.
+Install the older one
+Your Windows settings stay as they are.
+Remove Rivoli?
+Nothing else changes.
+Making sure it's closed
+Unpacking
+Putting Rivoli in place
+Adding it to the Start menu
+Telling Windows it's here
+Taking Rivoli out
+Deleting its history
+Tidying up
+Its history is gone too.
+Its history is kept, in case you come back.
+Rivoli is gone.
+Thanks for trying it.
+Rivoli is on.
+Find it in the Start menu.
+Press the Windows key and type Rivoli.
+Open Rivoli
+The details are in Rivoli-Setup.log in your temp folder.
+Rivoli isn't fully removed.
+Nothing was changed.
+Delete its history too
+Put an icon on the desktop
+This setup has no Rivoli inside. Download it again.
+Rivoli couldn't start removing itself. {}
+The setup had to close. {}
+This drive is full. Free some space and try again.
+Windows didn't allow a change to Rivoli's folder. An antivirus may be holding it.
+Another program is using Rivoli's files. Close it and try again.
+Windows couldn't write Rivoli's files.
+Windows couldn't say where apps go.
+Rivoli is still open. Close it and try again.
+This download is damaged. Download the setup again.
+Windows didn't let Rivoli into the Start menu.
+Windows didn't allow an icon on the desktop. Turn that switch off and try again.
+Windows didn't add Rivoli to its list of apps.
+Windows didn't take Rivoli off its list of apps.
+Keep it
+That didn't work.
+Installing
+Removing
+Rivoli.
+Install
+Update
+Remove
+Close
+Try again
+Minimize

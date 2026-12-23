@@ -194,8 +194,9 @@ impl Film {
     }
 }
 
-fn scene(f: &mut Film, removing: bool, facts: &Facts, done: Result<(), Oops>, reel: Option<&str>, name: &str) {
+fn scene(f: &mut Film, tag: &str, removing: bool, facts: &Facts, done: Result<(), Oops>, reel: Option<&str>, name: &str) {
     let ui = Setup::new().unwrap();
+    words::speak(&ui, tag);
     prepare(&ui, removing);
     if removing {
         goodbye(&ui, facts.open);
@@ -209,12 +210,7 @@ fn scene(f: &mut Film, removing: bool, facts: &Facts, done: Result<(), Oops>, re
     assert_eq!(f.idle_redraws(), 0, "{name} keeps redrawing");
     f.point(560., 200.);
     f.roll(500, reel);
-    ui.set_stage(Stage::Busy);
-    ui.set_lead(if removing { "Removing" } else { "Installing" }.into());
-    ui.set_rest("Rivoli.".into());
-    if removing {
-        ui.set_whole(false);
-    }
+    begin(&ui, removing);
     let steps: &[Step] = if removing { &[Step::Closing, Step::Removing, Step::Listing] } else { &[Step::Unpacking, Step::Closing, Step::Copying, Step::Linking, Step::Listing] };
     for (i, s) in steps.iter().enumerate() {
         follow(&ui, removing, *s);
@@ -241,15 +237,32 @@ fn draw() {
     let mut f = Film { window, size: ((820. * scale) as u32, (520. * scale) as u32), out, n: 0 };
     let fresh = || Facts { version: "0.1.0".into(), had: None, open: false, size: 21 };
     let reel = std::env::var("REEL").is_ok();
-    scene(&mut f, false, &fresh(), Ok(()), reel.then_some("in"), "install");
-    scene(&mut f, true, &fresh(), Ok(()), reel.then_some("out"), "remove");
-    scene(
-        &mut f,
-        false,
-        &Facts { version: "0.2.0".into(), had: Some("0.1.0".into()), open: true, size: 21 },
-        Err(Oops { plain: "Another program is using Rivoli's files. Close it and try again.".into(), detail: "test".into() }),
-        None,
-        "update",
-    );
-    scene(&mut f, false, &Facts { version: "0.1.0".into(), had: Some("0.2.0".into()), open: true, size: 21 }, Ok(()), None, "back");
+    let only = std::env::var("RIVOLI_LANGUAGE").ok();
+    for (tag, _) in words::LANGUAGES.iter().filter(|l| only.as_deref().map_or(l.0 == "en", |o| o == "all" || o == l.0)) {
+        let name = |s: &str| if *tag == "en" { s.to_string() } else { format!("{tag}-{s}") };
+        scene(&mut f, tag, false, &fresh(), Ok(()), reel.then_some("in"), &name("install"));
+        scene(&mut f, tag, true, &fresh(), Ok(()), reel.then_some("out"), &name("remove"));
+        scene(
+            &mut f,
+            tag,
+            false,
+            &Facts { version: "0.2.0".into(), had: Some("0.1.0".into()), open: true, size: 21 },
+            Err(Oops { plain: "Another program is using Rivoli's files. Close it and try again.".into(), detail: "test".into() }),
+            None,
+            &name("update"),
+        );
+        scene(&mut f, tag, false, &Facts { version: "0.1.0".into(), had: Some("0.2.0".into()), open: true, size: 21 }, Ok(()), None, &name("back"));
+    }
+}
+
+#[test]
+fn every_language_says_everything() {
+    let english: Vec<&str> = words::LANGUAGES[0].1.lines().collect();
+    for (tag, own) in words::LANGUAGES {
+        let own: Vec<&str> = own.lines().collect();
+        assert_eq!(own.len(), english.len(), "{tag}");
+        for (a, b) in english.iter().zip(own) {
+            assert!(!b.is_empty() && a.matches("{}").count() == b.matches("{}").count(), "{tag}: {a} => {b}");
+        }
+    }
 }

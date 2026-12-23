@@ -1,0 +1,62 @@
+è le Impostazioni di Windows, rifatte per essere veloci.
+Solo per te, quindi senza diritti di admin. Occupa {} MB.
+Rivoli è aperto, quindi prima si chiude.
+è pronto.
+Hai {}. La cronologia e i look restano.
+una versione precedente
+è installato.
+Reinstallalo se qualcosa si è rotto. La cronologia e i look restano.
+Reinstalla
+Un Rivoli più nuovo
+è già qui.
+Hai la {}, e questa è la {}. Tornare indietro può confondere una cronologia più nuova.
+Installa la precedente
+Le impostazioni di Windows restano come sono.
+Rimuovere Rivoli?
+Non cambia nient'altro.
+Controllo che sia chiuso
+Estrazione
+Metto Rivoli al suo posto
+Lo aggiungo al menu Start
+Avviso Windows
+Tolgo Rivoli
+Elimino la cronologia
+Metto in ordine
+Anche la cronologia non c'è più.
+La cronologia resta, nel caso tornassi.
+Rivoli non c'è più.
+Grazie per averlo provato.
+Rivoli è pronto.
+Lo trovi nel menu Start.
+Premi il tasto Windows e scrivi Rivoli.
+Apri Rivoli
+I dettagli sono in Rivoli-Setup.log nella tua cartella temporanea.
+Rivoli non è stato rimosso del tutto.
+Non è stato cambiato niente.
+Elimina anche la cronologia
+Metti un'icona sul desktop
+In questo programma di installazione manca Rivoli. Scaricalo di nuovo.
+Rivoli non è riuscito a iniziare la rimozione. {}
+L'installazione si è dovuta chiudere. {}
+Questa unità è piena. Libera un po' di spazio e riprova.
+Windows non ha permesso una modifica alla cartella di Rivoli. Forse la blocca un antivirus.
+Un altro programma sta usando i file di Rivoli. Chiudilo e riprova.
+Windows non è riuscito a scrivere i file di Rivoli.
+Windows non ha saputo dire dove vanno le app.
+Rivoli è ancora aperto. Chiudilo e riprova.
+Questo download è danneggiato. Scarica di nuovo il programma di installazione.
+Windows non ha fatto entrare Rivoli nel menu Start.
+Windows non ha permesso un'icona sul desktop. Spegni quell'interruttore e riprova.
+Windows non ha aggiunto Rivoli al suo elenco di app.
+Windows non ha tolto Rivoli dal suo elenco di app.
+Tienilo
+Non ha funzionato.
+Installazione
+Rimozione
+di Rivoli.
+Installa
+Aggiorna
+Rimuovi
+Chiudi
+Riprova
+Riduci a icona

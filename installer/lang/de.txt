@@ -1,0 +1,62 @@
+ist die Windows-Einstellungen, neu gebaut und schnell.
+Nur für dich, braucht also keine Adminrechte. Es belegt {} MB.
+Rivoli ist offen und wird vorher geschlossen.
+ist bereit.
+Du hast {}. Dein Verlauf und deine Looks bleiben.
+eine ältere Version
+ist installiert.
+Installiere es neu, wenn etwas kaputt ist. Dein Verlauf und deine Looks bleiben.
+Neu installieren
+Ein neueres Rivoli
+ist schon da.
+Du hast {}, und das hier ist {}. Zurückgehen kann einen neueren Verlauf durcheinanderbringen.
+Ältere installieren
+Deine Windows-Einstellungen bleiben, wie sie sind.
+Rivoli entfernen?
+Sonst ändert sich nichts.
+Rivoli wird geschlossen
+Wird entpackt
+Rivoli wird kopiert
+Kommt ins Startmenü
+Wird bei Windows eingetragen
+Rivoli wird entfernt
+Der Verlauf wird gelöscht
+Wird aufgeräumt
+Der Verlauf ist auch weg.
+Der Verlauf bleibt, falls du wiederkommst.
+Rivoli ist weg.
+Danke fürs Ausprobieren.
+Rivoli ist drauf.
+Du findest es im Startmenü.
+Drück die Windows-Taste und tipp Rivoli.
+Rivoli öffnen
+Die Details stehen in Rivoli-Setup.log in deinem Temp-Ordner.
+Rivoli ist nicht ganz entfernt.
+Es wurde nichts geändert.
+Auch den Verlauf löschen
+Symbol auf den Desktop legen
+In diesem Setup steckt kein Rivoli. Lade es noch einmal herunter.
+Rivoli konnte nicht mit dem Entfernen beginnen. {}
+Das Setup musste geschlossen werden. {}
+Dieses Laufwerk ist voll. Mach etwas Platz und versuch es noch einmal.
+Windows hat keine Änderung am Ordner von Rivoli erlaubt. Vielleicht hält ein Virenschutz ihn fest.
+Ein anderes Programm benutzt die Dateien von Rivoli. Schließ es und versuch es noch einmal.
+Windows konnte die Dateien von Rivoli nicht schreiben.
+Windows konnte nicht sagen, wo Apps hinkommen.
+Rivoli ist noch offen. Schließ es und versuch es noch einmal.
+Dieser Download ist beschädigt. Lade das Setup noch einmal herunter.
+Windows hat Rivoli nicht ins Startmenü gelassen.
+Windows hat kein Symbol auf dem Desktop erlaubt. Schalte das aus und versuch es noch einmal.
+Windows hat Rivoli nicht in seine App-Liste aufgenommen.
+Windows hat Rivoli nicht aus seiner App-Liste genommen.
+Behalten
+Das hat nicht geklappt.
+Installation
+Entfernung
+von Rivoli.
+Installieren
+Aktualisieren
+Entfernen
+Schließen
+Noch einmal
+Minimieren

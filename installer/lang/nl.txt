@@ -1,0 +1,62 @@
+is Windows-instellingen, maar dan snel.
+Alleen voor jou, dus geen beheerdersrechten nodig. Neemt {} MB in.
+Rivoli is open, dus hij sluit eerst.
+staat klaar.
+Je hebt {}. Je geschiedenis en stijlen blijven.
+een oudere
+is geïnstalleerd.
+Installeer hem opnieuw als er iets stuk is. Je geschiedenis en stijlen blijven.
+Opnieuw installeren
+Een nieuwere Rivoli
+staat er al.
+Je hebt {}, en dit is {}. Teruggaan kan een nieuwere geschiedenis in de war brengen.
+De oudere installeren
+Je Windows-instellingen blijven zoals ze zijn.
+Rivoli verwijderen?
+Verder verandert er niets.
+Controleren of hij gesloten is
+Uitpakken
+Rivoli wordt neergezet
+Toevoegen aan het menu Start
+Windows wordt ingelicht
+Rivoli wordt weggehaald
+De geschiedenis wordt gewist
+Opruimen
+De geschiedenis is ook weg.
+De geschiedenis staat er nog, voor als je terugkomt.
+Rivoli is weg.
+Bedankt voor het proberen.
+Rivoli staat erop.
+Je vindt hem in het menu Start.
+Druk op de Windows-toets en typ Rivoli.
+Rivoli openen
+De details staan in Rivoli-Setup.log in je tijdelijke map.
+Rivoli is niet helemaal verwijderd.
+Er is niets gewijzigd.
+Ook de geschiedenis verwijderen
+Een pictogram op het bureaublad zetten
+In deze setup zit geen Rivoli. Download hem opnieuw.
+Rivoli kon niet beginnen zichzelf te verwijderen. {}
+De setup moest sluiten. {}
+Dat station is vol. Maak wat ruimte en probeer het opnieuw.
+Windows stond geen wijziging toe in de map van Rivoli. Misschien houdt een virusscanner die vast.
+Een ander programma gebruikt de bestanden van Rivoli. Sluit het en probeer het opnieuw.
+Windows kon de bestanden van Rivoli niet schrijven.
+Windows kon niet zeggen waar apps horen.
+Rivoli is nog open. Sluit hem en probeer het opnieuw.
+Deze download is beschadigd. Download de setup opnieuw.
+Windows liet Rivoli niet in het menu Start.
+Windows stond geen pictogram op het bureaublad toe. Zet die schakelaar uit en probeer het opnieuw.
+Windows zette Rivoli niet in de lijst met apps.
+Windows haalde Rivoli niet uit de lijst met apps.
+Behouden
+Dat is niet gelukt.
+Installatie
+Verwijdering
+van Rivoli.
+Installeren
+Bijwerken
+Verwijderen
+Sluiten
+Opnieuw proberen
+Minimaliseren

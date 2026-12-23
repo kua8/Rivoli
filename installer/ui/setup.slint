@@ -1,8 +1,8 @@
 import "../../app/assets/PMText.ttf";
 import "../../app/assets/PMTextBold.ttf";
 import "../../app/assets/PMDisplay.ttf";
-import { Palette, Theme, Button, Look, Light, Switch, Headline } from "../../app/ui/parts.slint";
-export { Palette, Theme }
+import { Palette, Theme, Button, Look, Light, Switch, Headline, Words } from "../../app/ui/parts.slint";
+export { Palette, Theme, Words }
 
 export enum Stage { ready, busy, done, failed }
 
@@ -77,7 +77,7 @@ export component Setup inherits Window {
     width: 820px;
     height: 520px;
     background: #000000;
-    default-font-family: "PM Text";
+    default-font-family: Words.text-font;
     default-font-size: 14px;
 
     in property <Stage> stage;
@@ -129,8 +129,8 @@ export component Setup inherits Window {
             width: 44px;
             height: 28px;
             property <bool> show: a.hover || b.hover;
-            a := Light { x: 0px; label: "Minimize"; tint: #febc2e; show: lights.show; mark: "M0.6 3L5.4 3"; clicked => { root.minimize(); } }
-            b := Light { x: 22px; label: "Close"; tint: #ff5f57; enabled: root.stage != Stage.busy; opacity: self.enabled ? 1 : 0.35; show: lights.show; mark: "M1 1L5 5M5 1L1 5"; clicked => { root.quit(); } }
+            a := Light { x: 0px; label: Words.s("Minimize"); tint: #febc2e; show: lights.show; mark: "M0.6 3L5.4 3"; clicked => { root.minimize(); } }
+            b := Light { x: 22px; label: Words.s("Close"); tint: #ff5f57; enabled: root.stage != Stage.busy; opacity: self.enabled ? 1 : 0.35; show: lights.show; mark: "M1 1L5 5M5 1L1 5"; clicked => { root.quit(); } }
         }
 
         mark := Rectangle {

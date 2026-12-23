@@ -1,0 +1,62 @@
+: les Paramètres Windows, refaits pour être rapides.
+Juste pour toi, donc sans droits d'admin. Il prend {} Mo.
+Rivoli est ouvert, il se ferme donc d'abord.
+est prêt.
+Tu as {}. Ton historique et tes looks restent.
+une version plus ancienne
+est installé.
+Réinstalle-le si quelque chose est cassé. Ton historique et tes looks restent.
+Réinstaller
+Un Rivoli plus récent
+est déjà là.
+Tu as la {}, et ceci est la {}. Revenir en arrière peut perturber un historique plus récent.
+Installer l'ancienne
+Tes paramètres Windows restent comme ils sont.
+Supprimer Rivoli ?
+Rien d'autre ne change.
+On vérifie qu'il est fermé
+Décompression
+Mise en place de Rivoli
+Ajout au menu Démarrer
+On prévient Windows
+Suppression de Rivoli
+Suppression de son historique
+Un peu de rangement
+Son historique est parti aussi.
+Son historique est gardé, au cas où tu reviendrais.
+Rivoli est parti.
+Merci de l'avoir essayé.
+Rivoli est en place.
+Il est dans le menu Démarrer.
+Appuie sur la touche Windows et tape Rivoli.
+Ouvrir Rivoli
+Les détails sont dans Rivoli-Setup.log, dans ton dossier temporaire.
+Rivoli n'est pas entièrement supprimé.
+Rien n'a été changé.
+Supprimer aussi son historique
+Mettre une icône sur le bureau
+Cet installateur ne contient pas Rivoli. Télécharge-le à nouveau.
+Rivoli n'a pas pu commencer sa suppression. {}
+L'installateur a dû se fermer. {}
+Ce lecteur est plein. Libère de l'espace et réessaie.
+Windows n'a pas permis de modifier le dossier de Rivoli. Un antivirus le retient peut-être.
+Un autre programme utilise les fichiers de Rivoli. Ferme-le et réessaie.
+Windows n'a pas pu écrire les fichiers de Rivoli.
+Windows n'a pas pu dire où vont les applis.
+Rivoli est toujours ouvert. Ferme-le et réessaie.
+Ce téléchargement est abîmé. Télécharge l'installateur à nouveau.
+Windows n'a pas laissé Rivoli entrer dans le menu Démarrer.
+Windows n'a pas permis d'icône sur le bureau. Désactive cette option et réessaie.
+Windows n'a pas ajouté Rivoli à sa liste d'applis.
+Windows n'a pas retiré Rivoli de sa liste d'applis.
+Garder
+Ça n'a pas marché.
+Installation
+Suppression
+de Rivoli.
+Installer
+Mettre à jour
+Supprimer
+Fermer
+Réessayer
+Réduire

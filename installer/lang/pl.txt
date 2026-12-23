@@ -1,0 +1,62 @@
+to Ustawienia Windows, zbudowane od nowa i szybkie.
+Tylko dla Ciebie, więc bez uprawnień administratora. Zajmuje {} MB.
+Rivoli jest otwarty, więc najpierw się zamknie.
+jest gotowy.
+Masz {}. Historia i wyglądy zostają.
+starszą wersję
+jest zainstalowany.
+Zainstaluj ponownie, jeśli coś się zepsuło. Historia i wyglądy zostają.
+Zainstaluj ponownie
+Nowszy Rivoli
+już tu jest.
+Masz {}, a to jest {}. Cofnięcie się może pomieszać nowszą historię.
+Zainstaluj starszą
+Twoje ustawienia Windows zostają bez zmian.
+Usunąć Rivoli?
+Nic innego się nie zmieni.
+Sprawdzam, czy jest zamknięty
+Rozpakowuję
+Kładę Rivoli na miejsce
+Dodaję do menu Start
+Mówię o tym Windows
+Usuwam Rivoli
+Usuwam historię
+Sprzątam
+Historii też już nie ma.
+Historia zostaje, na wypadek powrotu.
+Rivoli usunięty.
+Dzięki za wypróbowanie.
+Rivoli gotowy.
+Znajdziesz go w menu Start.
+Naciśnij klawisz Windows i wpisz Rivoli.
+Otwórz Rivoli
+Szczegóły są w Rivoli-Setup.log w folderze tymczasowym.
+Rivoli nie został całkiem usunięty.
+Nic nie zmieniono.
+Usuń też historię
+Dodaj ikonę na pulpicie
+W tym instalatorze nie ma Rivoli. Pobierz go ponownie.
+Rivoli nie mógł zacząć się usuwać. {}
+Instalator musiał się zamknąć. {}
+Ten dysk jest pełny. Zwolnij trochę miejsca i spróbuj ponownie.
+Windows nie pozwolił zmienić folderu Rivoli. Może trzymać go antywirus.
+Inny program używa plików Rivoli. Zamknij go i spróbuj ponownie.
+Windows nie mógł zapisać plików Rivoli.
+Windows nie podał, gdzie trafiają aplikacje.
+Rivoli jest nadal otwarty. Zamknij go i spróbuj ponownie.
+Pobrany plik jest uszkodzony. Pobierz instalator ponownie.
+Windows nie wpuścił Rivoli do menu Start.
+Windows nie pozwolił na ikonę na pulpicie. Wyłącz tę opcję i spróbuj ponownie.
+Windows nie dodał Rivoli do listy aplikacji.
+Windows nie usunął Rivoli z listy aplikacji.
+Zostaw
+To się nie udało.
+Instalowanie
+Usuwanie
+Rivoli.
+Zainstaluj
+Aktualizuj
+Usuń
+Zamknij
+Spróbuj ponownie
+Minimalizuj
