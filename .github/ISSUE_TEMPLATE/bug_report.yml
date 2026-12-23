@@ -1,0 +1,91 @@
+name: Bug report
+description: Something in Rivoli or its setup crashes, does nothing or behaves wrong.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: >-
+        Issues are public. Leave out the names of your devices, networks and folders if you don't want them
+        seen, also in screenshots.
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened
+      description: The steps, what you saw and what you expected. If it only happens sometimes, say how often.
+    validations:
+      required: true
+  - type: dropdown
+    id: where
+    attributes:
+      label: Where in Rivoli
+      multiple: true
+      options:
+        - System (display, sound, power, storage)
+        - Bluetooth & devices
+        - Network & internet
+        - Personalization
+        - Apps
+        - Accounts
+        - Time & language
+        - Gaming
+        - Accessibility
+        - Privacy & security
+        - Windows Update
+        - History and undo
+        - Search
+        - Rivoli's window or looks
+        - Installing, updating or removing Rivoli
+        - Rivoli doesn't open
+    validations:
+      required: true
+  - type: input
+    id: setting
+    attributes:
+      label: Which setting
+      description: The page and the setting, if it's about one.
+      placeholder: Display, refresh rate
+  - type: dropdown
+    id: windows-settings
+    attributes:
+      label: Does the same change work in Windows Settings?
+      options:
+        - "Yes, only Rivoli gets it wrong"
+        - "No, it goes wrong there too"
+        - I haven't tried
+        - It isn't about a setting
+  - type: textarea
+    id: versions
+    attributes:
+      label: Rivoli and Windows version
+      description: >-
+        In Rivoli, open About Rivoli, press "Copy the details" and paste it here. If Rivoli doesn't open, give
+        the version you downloaded, and press Windows+R and type winver for the Windows one.
+      placeholder: |
+        Rivoli 0.1.0
+        Windows 11 Pro 25H2, build 26200.1234
+    validations:
+      required: true
+  - type: dropdown
+    id: install
+    attributes:
+      label: How you run Rivoli
+      options:
+        - Installed with Rivoli-Setup.exe
+        - Portable, without installing
+        - Built from source
+    validations:
+      required: true
+  - type: textarea
+    id: recording
+    attributes:
+      label: Screenshots or a recording
+      description: Drag files in. A short recording is the fastest way to a fix.
+  - type: textarea
+    id: log
+    attributes:
+      label: Problem log
+      description: >-
+        Open problems.log and paste the lines from when it went wrong. It's in the Rivoli-data folder next to
+        Rivoli if there is one, and otherwise in %LOCALAPPDATA%\Rivoli. No file means Rivoli noted no problems.
+        **Read it before you paste it:** it can contain the names of your devices, networks and folders.
+      render: text

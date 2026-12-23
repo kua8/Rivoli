@@ -4,8 +4,8 @@ Thanks for wanting to help. Bug reports, ideas and pull requests are all welcome
 
 ## Before you start
 
-- **Found a bug?** Open an [issue](https://github.com/kua8/Rivoli/issues/new) with your Windows build, the setting it is about, what you expected and what happened.
-- **Want to send a pull request for a new feature?** Please open an issue first so we can agree on it before you spend time on it. Bug fixes and documentation fixes can go straight to a pull request.
+- **Found a bug?** Fill in the [bug report](https://github.com/kua8/Rivoli/issues/new?template=bug_report.yml). It asks for what happened, the setting it is about, and your Rivoli and Windows version.
+- **Want to send a pull request for a new feature?** Please [suggest it](https://github.com/kua8/Rivoli/issues/new?template=feature_request.yml) first so we can agree on it before you spend time on it. Bug fixes and documentation fixes can go straight to a pull request.
 
 ## Setting up
 

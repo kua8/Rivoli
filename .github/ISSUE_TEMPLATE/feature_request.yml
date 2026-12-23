@@ -1,0 +1,45 @@
+name: Idea
+description: A setting that's missing, or something Rivoli could do better.
+labels: [enhancement]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: What you'd like
+      description: What Rivoli should do, and what you'd use it for.
+    validations:
+      required: true
+  - type: dropdown
+    id: kind
+    attributes:
+      label: What kind of idea
+      options:
+        - A setting Rivoli doesn't have yet
+        - A change to a setting it has
+        - History and undo
+        - Search
+        - Rivoli's window or looks
+        - Something else
+    validations:
+      required: true
+  - type: textarea
+    id: today
+    attributes:
+      label: How you do it now
+      description: >-
+        For a setting, say where it is in Windows, such as the page in Windows Settings, Control Panel or a
+        registry value. For anything else, another app that does it well helps too.
+      placeholder: Windows Settings, System, Display, Graphics
+  - type: textarea
+    id: pictures
+    attributes:
+      label: Pictures
+      description: Drag in a screenshot or a sketch if it helps.
+  - type: dropdown
+    id: build
+    attributes:
+      label: Do you want to build it yourself?
+      description: If so, wait for an answer here before you start, so we can agree on it first.
+      options:
+        - "No"
+        - "Yes"
