@@ -1,20 +1,25 @@
 use windows::core::{w, HSTRING, PCWSTR};
-use windows::Win32::Foundation::{GetLastError, ERROR_ALREADY_EXISTS, FILETIME, HWND, SYSTEMTIME};
+use windows::Win32::Foundation::{CloseHandle, GetLastError, ERROR_ALREADY_EXISTS, FILETIME, HWND, HANDLE, SYSTEMTIME};
 use windows::Win32::Globalization::{GetTimeFormatEx, TIME_NOSECONDS};
 use windows::Win32::Graphics::Dwm::{DwmSetWindowAttribute, DWMWA_WINDOW_CORNER_PREFERENCE, DWMWCP_ROUND};
 use windows::Win32::System::LibraryLoader::{SetDefaultDllDirectories, LOAD_LIBRARY_SEARCH_SYSTEM32};
 use windows::Win32::System::Threading::{CreateMutexW, GetCurrentProcess, GetProcessTimes};
-use windows::Win32::UI::Shell::ShellExecuteW;
+use windows::Win32::System::Com::CoTaskMemFree;
+use windows::Win32::UI::Shell::{FOLDERID_UserProgramFiles, SHGetKnownFolderPath, ShellExecuteW, KF_FLAG_DEFAULT};
 use windows::Win32::UI::WindowsAndMessaging::{FindWindowW, GetForegroundWindow, MessageBoxW, SetForegroundWindow, ShowWindow, MB_ICONERROR, SW_RESTORE, SW_SHOWNORMAL};
 
 pub fn lock_down_libraries() {
     let _ = unsafe { SetDefaultDllDirectories(LOAD_LIBRARY_SEARCH_SYSTEM32) };
 }
 
+static ONLY: std::sync::atomic::AtomicIsize = std::sync::atomic::AtomicIsize::new(0);
+
 pub fn first_copy() -> bool {
     unsafe {
         let made = CreateMutexW(None, false, w!("Local\\RivoliApp"));
-        if made.is_err() || GetLastError() != ERROR_ALREADY_EXISTS {
+        let taken = GetLastError() == ERROR_ALREADY_EXISTS;
+        if made.is_err() || !taken {
+            ONLY.store(made.map_or(0, |h| h.0 as isize), std::sync::atomic::Ordering::Relaxed);
             return true;
         }
         if let Ok(window) = FindWindowW(PCWSTR::null(), w!("Rivoli")) {
@@ -23,6 +28,30 @@ pub fn first_copy() -> bool {
         }
         false
     }
+}
+
+// Lets the next Rivoli start while this one is still closing.
+pub fn step_aside() {
+    let h = ONLY.swap(0, std::sync::atomic::Ordering::Relaxed);
+    if h != 0 {
+        let _ = unsafe { CloseHandle(HANDLE(h as _)) };
+    }
+}
+
+// Where the setup puts Rivoli.
+pub fn is_home(dir: &std::path::Path) -> bool {
+    let apps = unsafe {
+        let Ok(p) = SHGetKnownFolderPath(&FOLDERID_UserProgramFiles, KF_FLAG_DEFAULT, None) else { return false };
+        let apps = p.to_string().unwrap_or_default();
+        CoTaskMemFree(Some(p.0 as _));
+        std::path::PathBuf::from(apps).join("Rivoli")
+    };
+    let real = |p: &std::path::Path| std::fs::canonicalize(p).ok();
+    dir.join("Uninstall.exe").is_file() && real(dir).is_some_and(|d| real(&apps) == Some(d))
+}
+
+pub fn open_page(link: &str) -> bool {
+    link.starts_with(crate::update::PAGE) && start(link)
 }
 
 pub fn round_corners(hwnd: isize) {

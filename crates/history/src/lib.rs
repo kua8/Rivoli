@@ -52,6 +52,9 @@ pub struct Prefs {
     pub look: u8,
     #[serde(default)]
     pub mode: u8,
+    // Only look for a new Rivoli when asked.
+    #[serde(default)]
+    pub by_hand: bool,
 }
 
 #[derive(Default, Serialize, Deserialize)]
@@ -88,7 +91,7 @@ impl Store {
     }
 
     pub fn prefs(&self) -> Prefs {
-        self.saved.prefs.unwrap_or(Prefs { on: true, levels: false, look: 0, mode: 0 })
+        self.saved.prefs.unwrap_or(Prefs { on: true, levels: false, look: 0, mode: 0, by_hand: false })
     }
 
     pub fn set_prefs(&mut self, p: Prefs) {
@@ -192,10 +195,10 @@ mod tests {
         s.see(seen("v|", "1", true), By::Outside, 10);
         s.see(seen("v|", "2", true), By::Outside, 11);
         assert!(s.entries().is_empty());
-        s.set_prefs(Prefs { on: true, levels: true, look: 0, mode: 0 });
+        s.set_prefs(Prefs { on: true, levels: true, look: 0, mode: 0, by_hand: false });
         s.see(seen("v|", "3", true), By::Outside, 12);
         assert_eq!((s.entries().len(), s.entries()[0].old.as_str()), (1, "2"));
-        s.set_prefs(Prefs { on: false, levels: true, look: 0, mode: 0 });
+        s.set_prefs(Prefs { on: false, levels: true, look: 0, mode: 0, by_hand: false });
         s.see(seen("v|", "4", true), By::Outside, 13);
         assert_eq!(s.entries().len(), 1);
     }

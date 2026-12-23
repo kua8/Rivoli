@@ -17,7 +17,7 @@ component SideItem inherits Tap {
     accessible-item-selected: on;
     Rectangle {
         border-radius: 14px;
-        background: root.pressed ? Theme.pill-hover : on ? Theme.tray : root.hover ? Theme.tray.with-alpha(0.6) : Theme.tray.with-alpha(0);
+        background: root.pressed ? Theme.pill-hover : on ? (root.hover ? Theme.pill : Theme.tray) : root.hover ? Theme.tray.with-alpha(0.6) : Theme.tray.with-alpha(0);
         animate background { duration: 140ms; }
         HorizontalLayout {
             padding-left: 12px;
@@ -160,6 +160,24 @@ export component App inherits Window {
                 }
                 VerticalLayout {
                     horizontal-stretch: 1;
+                    if Data.news != "": VerticalLayout {
+                        padding: 14px;
+                        padding-bottom: 0px;
+                        Rectangle {
+                            border-radius: 20px;
+                            background: Theme.blue-wash;
+                            HorizontalLayout {
+                                padding: 10px;
+                                padding-left: 20px;
+                                padding-right: 12px;
+                                spacing: 10px;
+                                Text { text: Data.news; color: Theme.text; font-size: 13.5px; wrap: word-wrap; horizontal-stretch: 1; vertical-alignment: center; }
+                                if !Data.news-busy: VerticalLayout { alignment: center; Button { height: 32px; label: "What's new"; clicked => { Data.news-page(); } } }
+                                if !Data.news-busy && Data.news-go != "": VerticalLayout { alignment: center; Button { height: 32px; arrow: false; look: Look.solid; label: Data.news-go; clicked => { Data.news-get(); } } }
+                                if !Data.news-busy: VerticalLayout { alignment: center; Clear { label: "Later"; clicked => { Data.news-later(); } } }
+                            }
+                        }
+                    }
                     if Data.notice != "": VerticalLayout {
                         padding: 14px;
                         padding-bottom: 0px;

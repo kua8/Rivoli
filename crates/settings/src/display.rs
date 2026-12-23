@@ -34,7 +34,9 @@ fn get(h: &mut DISPLAYCONFIG_DEVICE_INFO_HEADER) -> bool {
     unsafe { DisplayConfigGetDeviceInfo(h) == 0 }
 }
 
-fn paths() -> R<Vec<DISPLAYCONFIG_PATH_INFO>> {
+type Setup = (Vec<DISPLAYCONFIG_PATH_INFO>, Vec<DISPLAYCONFIG_MODE_INFO>);
+
+fn setup() -> R<Setup> {
     let (mut p, mut m) = (0, 0);
     unsafe {
         code("GetDisplayConfigBufferSizes", GetDisplayConfigBufferSizes(QDC_ONLY_ACTIVE_PATHS, &mut p, &mut m))?;
@@ -42,7 +44,8 @@ fn paths() -> R<Vec<DISPLAYCONFIG_PATH_INFO>> {
         let mut ma = vec![DISPLAYCONFIG_MODE_INFO::default(); m as usize];
         code("QueryDisplayConfig", QueryDisplayConfig(QDC_ONLY_ACTIVE_PATHS, &mut p, pa.as_mut_ptr(), &mut m, ma.as_mut_ptr(), None))?;
         pa.truncate(p as usize);
-        Ok(pa)
+        ma.truncate(m as usize);
+        Ok((pa, ma))
     }
 }
 
@@ -65,7 +68,7 @@ fn place(m: &DEVMODEW) -> POINTL {
 
 pub fn screens() -> R<Vec<Screen>> {
     let mut out: Vec<Screen> = vec![];
-    for p in paths()? {
+    for p in setup()?.0 {
         let (s, t) = (p.sourceInfo, p.targetInfo);
         let mut a = DISPLAYCONFIG_SOURCE_DEVICE_NAME { header: header(1, size_of::<DISPLAYCONFIG_SOURCE_DEVICE_NAME>(), s.adapterId, s.id), ..Default::default() };
         let mut b = DISPLAYCONFIG_TARGET_DEVICE_NAME { header: header(2, size_of::<DISPLAYCONFIG_TARGET_DEVICE_NAME>(), t.adapterId, t.id), ..Default::default() };
@@ -159,12 +162,12 @@ pub fn back_to_saved() -> R<()> {
 }
 
 pub fn keep() -> R<()> {
-    for s in screens()? {
-        let mut m = current(&s.gdi)?;
-        m.dmFields = DM_PELSWIDTH | DM_PELSHEIGHT | DM_BITSPERPEL | DM_DISPLAYFREQUENCY | DM_POSITION | DM_DISPLAYORIENTATION;
-        change(Some(&s.gdi), Some(&m), CDS_UPDATEREGISTRY | CDS_NORESET)?;
-    }
-    back_to_saved()
+    let (paths, modes) = setup()?;
+    arrange(&paths, &modes, SDC_APPLY | SDC_SAVE_TO_DATABASE | SDC_ALLOW_CHANGES)
+}
+
+fn arrange(paths: &[DISPLAYCONFIG_PATH_INFO], modes: &[DISPLAYCONFIG_MODE_INFO], how: SET_DISPLAY_CONFIG_FLAGS) -> R<()> {
+    code("SetDisplayConfig", WIN32_ERROR(unsafe { SetDisplayConfig(Some(paths), Some(modes), how | SDC_USE_SUPPLIED_DISPLAY_CONFIG) } as u32))
 }
 
 fn rate_write(part: &str, v: &str) -> R<()> {
@@ -375,16 +378,18 @@ fn main_read() -> R<Vec<Spot>> {
     crate::one(all.into_iter().find(|s| s.main).ok_or("no main screen")?.path)
 }
 
-fn main_write(_: &str, v: &str) -> R<()> {
-    let to = find(v)?;
-    for s in screens()? {
-        let mut m = current(&s.gdi)?;
-        m.Anonymous1.Anonymous2.dmPosition = POINTL { x: s.x - to.x, y: s.y - to.y };
-        m.dmFields = DM_POSITION;
-        let main = if s.path == to.path { CDS_SET_PRIMARY } else { CDS_TYPE(0) };
-        change(Some(&s.gdi), Some(&m), CDS_UPDATEREGISTRY | CDS_NORESET | main)?;
+// The main screen is the one at 0, 0, so all of them move at once.
+fn make_main(to: &Screen, how: SET_DISPLAY_CONFIG_FLAGS) -> R<()> {
+    let (paths, mut modes) = setup()?;
+    for m in modes.iter_mut().filter(|m| m.infoType == DISPLAYCONFIG_MODE_INFO_TYPE_SOURCE) {
+        let at = unsafe { &mut m.Anonymous.sourceMode.position };
+        (at.x, at.y) = (at.x - to.x, at.y - to.y);
     }
-    back_to_saved()
+    arrange(&paths, &modes, how)
+}
+
+fn main_write(_: &str, v: &str) -> R<()> {
+    make_main(&find(v)?, SDC_APPLY | SDC_SAVE_TO_DATABASE | SDC_ALLOW_CHANGES)
 }
 
 const SIDES: [(&str, &str); 4] =
@@ -403,6 +408,11 @@ fn side_read() -> R<Vec<Spot>> {
 }
 
 fn side_write(part: &str, v: &str) -> R<()> {
+    let (s, m) = beside(part, v)?;
+    change(Some(&s.gdi), Some(&m), CDS_TYPE(0))
+}
+
+fn beside(part: &str, v: &str) -> R<(Screen, DEVMODEW)> {
     let main = screens()?.into_iter().find(|s| s.main).ok_or("no main screen")?;
     let s = find(part)?;
     let (mw, mh, w, h) = (main.w as i32, main.h as i32, s.w as i32, s.h as i32);
@@ -418,7 +428,7 @@ fn side_write(part: &str, v: &str) -> R<()> {
     let mut m = current(&s.gdi)?;
     m.Anonymous1.Anonymous2.dmPosition = POINTL { x: to.0, y: to.1 };
     m.dmFields = DM_POSITION;
-    change(Some(&s.gdi), Some(&m), CDS_TYPE(0))
+    Ok((s, m))
 }
 
 pub const KINDS: [Kind; 8] = [
@@ -534,3 +544,47 @@ pub const KINDS: [Kind; 8] = [
         control: |_, _| Control::Pick(screens().unwrap_or_default().into_iter().map(|s| (s.path, s.name)).collect()),
     },
 ];
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    #[ignore = "asks Windows about the screens of this PC, changes nothing"]
+    fn every_screen_can_be_the_main_one() {
+        for s in screens().unwrap() {
+            println!("{}: {:?}", s.name, make_main(&s, SDC_VALIDATE | SDC_ALLOW_CHANGES));
+            assert!(make_main(&s, SDC_VALIDATE | SDC_ALLOW_CHANGES).is_ok());
+        }
+    }
+
+    #[test]
+    #[ignore = "asks Windows about the screens of this PC, changes nothing"]
+    fn everything_in_the_lists_fits_the_screen() {
+        let mut bad = vec![];
+        for s in screens().unwrap() {
+            let test = |m: DEVMODEW| change(Some(&s.gdi), Some(&m), CDS_TEST).is_ok();
+            let picks = |c: Control| if let Control::Pick(o) = c { o.into_iter().map(|o| o.0).collect() } else { vec![] };
+            for v in picks(size_control(&s.path, "")).into_iter().filter(|v| !v.is_empty()) {
+                let (w, h) = size(&v).unwrap();
+                let hz = modes(&s.gdi).iter().filter(|m| (m.dmPelsWidth, m.dmPelsHeight) == (w, h)).map(|m| m.dmDisplayFrequency).min().unwrap();
+                let mut m = current(&s.gdi).unwrap();
+                (m.dmPelsWidth, m.dmPelsHeight, m.dmDisplayFrequency) = (w, h, hz);
+                m.dmFields = DM_PELSWIDTH | DM_PELSHEIGHT | DM_BITSPERPEL | DM_DISPLAYFREQUENCY;
+                if !test(m) { bad.push(format!("{} {v}", s.name)); }
+            }
+            for v in picks(rate_control(&s.path, "")) {
+                let mut m = current(&s.gdi).unwrap();
+                m.dmDisplayFrequency = num(&v).unwrap();
+                m.dmFields = DM_PELSWIDTH | DM_PELSHEIGHT | DM_BITSPERPEL | DM_DISPLAYFREQUENCY;
+                if !test(m) { bad.push(format!("{} {v} Hz", s.name)); }
+            }
+            if !s.main {
+                for (v, _) in SIDES {
+                    if !test(beside(&s.path, v).unwrap().1) { bad.push(format!("{} {v}", s.name)); }
+                }
+            }
+        }
+        assert!(bad.is_empty(), "{bad:?}");
+    }
+}

@@ -75,6 +75,10 @@ impl Stage {
         self.window.dispatch_event(WindowEvent::PointerReleased { position, button });
         self.settle();
     }
+    fn over(&self, x: f32, y: f32) {
+        self.window.dispatch_event(WindowEvent::PointerMoved { position: LogicalPosition::new(x, y) });
+        self.settle();
+    }
     fn keys(&self, text: &str) {
         for c in text.chars() {
             self.window.dispatch_event(WindowEvent::KeyPressed { text: c.into() });
@@ -154,7 +158,7 @@ fn open() -> (App, Stage, Picture) {
         entries: sample(&values),
         values,
         screens: settings::display::screens().unwrap(),
-        prefs: Prefs { on: true, levels: false, look: 0, mode: 0 },
+        prefs: Prefs { on: true, levels: false, look: 0, mode: 0, by_hand: false },
         ask: None,
         notice: None,
         beat: 0,
@@ -179,6 +183,43 @@ fn draw_readme() {
     view::turn(&ui, "skin");
     s.shot("looks");
 }
+
+#[test]
+#[ignore = "reads this PC's settings and writes pictures"]
+fn draw_news_and_lists() {
+    let (ui, mut s, _) = open();
+    let theme = Theme::get(&ui);
+    for dark in [true, false] {
+        theme.set_dark(dark);
+        let tag = if dark { "dark" } else { "light" };
+        s.resize(1120., 1500., 1.5);
+        view::turn(&ui, "display");
+        s.shot(&format!("display-{tag}"));
+        s.click(960., LIST);
+        s.shot(&format!("list-{tag}"));
+        s.over(960., LIST + 78.);
+        s.shot(&format!("list-over-{tag}"));
+        s.keys("\u{1b}");
+        s.resize(900., 600., 1.5);
+        for (name, news) in [
+            ("quiet", view::News::Quiet),
+            ("here", view::News::Here("0.2.0".into())),
+            ("getting", view::News::Getting("0.2.0".into(), 42)),
+            ("failed", view::News::Failed("The download didn't match what GitHub has, so it wasn't used. Try again.".into(), true)),
+        ] {
+            view::news(&ui, news);
+            view::turn(&ui, "home");
+            s.shot(&format!("news-{name}-{tag}"));
+        }
+        view::news(&ui, view::News::Here("0.2.0".into()));
+        s.resize(900., 1300., 1.5);
+        view::turn(&ui, "rivoli");
+        s.shot(&format!("about-{tag}"));
+        view::news(&ui, view::News::Quiet);
+    }
+}
+
+const LIST: f32 = 1310.;
 
 #[test]
 #[ignore = "reads this PC's settings and writes pictures"]

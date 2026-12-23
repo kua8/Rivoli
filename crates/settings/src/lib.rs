@@ -1,3 +1,4 @@
+mod home;
 pub mod about;
 pub mod accent;
 pub mod admin;
@@ -22,6 +23,8 @@ pub mod themes;
 pub mod things;
 mod watch;
 mod win;
+
+pub use home::{home, portable};
 pub use win::{is_raw, plain};
 
 pub use apps::choose_app;

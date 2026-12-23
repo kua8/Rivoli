@@ -348,7 +348,7 @@ fn about_rivoli(data: &Data) {
     data.set_details(format!("Rivoli {version}\n{}, build {}", a.windows, a.build).into());
     let windows = format!("{}, build {}", a.windows, a.build);
     data.set_copy(ModelRc::new(VecModel::from(vec![
-        info("Version", version, "update"),
+        info("Version", &if settings::portable() { format!("{version}, portable") } else { version.into() }, "update"),
         info("Running on", &windows, "windows"),
         button(FOLDER.into(), "History and saved looks", &own, "file", "Open"),
         page_line(page("skin"), "Eight sets of colors for this window"),
@@ -369,7 +369,35 @@ fn about_rivoli(data: &Data) {
 }
 
 pub fn prefs() -> Prefs {
-    with(|k| k.picture.as_ref().map(|p| p.prefs)).unwrap_or(Prefs { on: true, levels: false, look: 0, mode: 0 })
+    with(|k| k.picture.as_ref().map(|p| p.prefs)).unwrap_or(Prefs { on: true, levels: false, look: 0, mode: 0, by_hand: false })
+}
+
+pub enum News {
+    Quiet,
+    Looking,
+    None,
+    Here(String),
+    Getting(String, u32),
+    Restarting,
+    Failed(String, bool),
+}
+
+pub fn news(ui: &App, n: News) {
+    let data = Data::get(ui);
+    let mine = format!("You have {}.", env!("CARGO_PKG_VERSION"));
+    let (bar, go, busy, note) = match n {
+        News::Quiet => (String::new(), "", false, mine),
+        News::Looking => (String::new(), "", true, "Asking GitHub".into()),
+        News::None => (String::new(), "", false, format!("{mine} That's the newest one.")),
+        News::Here(v) => (format!("Rivoli {v} is here."), "Update", false, format!("{mine} Rivoli {v} is here.")),
+        News::Getting(v, n) => (format!("Getting Rivoli {v}, {n}%"), "", true, format!("Getting Rivoli {v}, {n}%")),
+        News::Restarting => ("Rivoli closes and comes back new.".into(), "", true, "Rivoli closes and comes back new.".into()),
+        News::Failed(why, again) => (if again { why.clone() } else { String::new() }, if again { "Try again" } else { "" }, false, why),
+    };
+    data.set_news(bar.into());
+    data.set_news_go(go.into());
+    data.set_news_busy(busy);
+    data.set_news_note(note.into());
 }
 
 pub fn wear(ui: &App, look: u8, mode: u8, windows_dark: Option<bool>) {
@@ -831,6 +859,7 @@ pub fn show(ui: &App) {
         data.set_monitor(k.monitor as i32);
 
         data.set_keeping(p.prefs.on);
+    data.set_news_auto(!p.prefs.by_hand);
         data.set_levels(p.prefs.levels);
         let watched = p.values.len();
         data.set_status(if p.prefs.on { format!("Watching {watched} settings") } else { "The history is off".into() }.into());

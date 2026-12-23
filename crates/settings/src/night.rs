@@ -86,13 +86,27 @@ fn is_on() -> R<bool> {
 
 fn turn(on: bool) -> R<()> {
     let (when, inside) = blob(STATE)?;
+    let ticks = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_nanos() / 100) as u64 + 116_444_736_000_000_000;
+    save(STATE, when, &switched(&inside, on, ticks)?)
+}
+
+// Windows also notes down the moment of the switch.
+fn switched(inside: &[u8], on: bool, ticks: u64) -> R<Vec<u8>> {
     let rest = inside[4..].strip_prefix(&ON).unwrap_or(&inside[4..]);
     let mut out = INNER.to_vec();
     if on {
         out.extend(ON);
     }
-    out.extend(rest);
-    save(STATE, when, &out)
+    if rest.starts_with(&[0xd0, 0x0a]) && rest.get(3..5) == Some(&[0xc6, 0x14]) {
+        let mut at = 5;
+        varint(rest, &mut at)?;
+        out.extend(&rest[..5]);
+        put_varint(&mut out, ticks);
+        out.extend(&rest[at..]);
+    } else {
+        out.extend(rest);
+    }
+    Ok(out)
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -217,13 +231,19 @@ fn set_hours(v: &str) -> R<()> {
     if both.is_none() && v != "off" && v != "sun" {
         return Err(odd("night light", v));
     }
+    let was = plan()?.by_itself;
     change(|p| {
         p.by_itself = v != "off";
         p.by_hours = both.is_some();
         if let Some((from, to)) = both {
             (p.from, p.to) = (from, to);
         }
-    })
+    })?;
+    // What the schedule switched on would stay on without it.
+    if was && v == "off" && is_on()? {
+        turn(false)?;
+    }
+    Ok(())
 }
 
 fn show_hours(v: &str) -> String {
@@ -275,6 +295,11 @@ mod tests {
         let state = hex("434201000A0201002A06F8B88CD9062A2B0E1343420100D00A02C6148098EC85BEB6E3EE0100000000");
         let (when, inside) = open_up(&state).unwrap();
         assert_eq!(close_up(when, &inside), state);
+        let on = switched(&inside, true, 134_000_000_000_000_000).unwrap();
+        assert!(on[4..].starts_with(&ON) && on.ends_with(&[0]));
+        assert_eq!(switched(&on, false, 134_111_442_078_010_368).unwrap(), switched(&inside, false, 134_111_442_078_010_368).unwrap());
+        let mut at = 9;
+        assert_eq!(varint(&switched(&inside, false, 77).unwrap(), &mut at).unwrap(), 77);
         let saved = hex("434201000A0201002A0698C6E1D6062A2B0E1543420100CA140E1500CA1E0E0700CA3200CA3C0000000000");
         let (when, inside) = open_up(&saved).unwrap();
         let p = read_plan(&inside).unwrap();

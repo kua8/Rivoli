@@ -2,10 +2,12 @@
 
 mod looks;
 mod pages;
+mod update;
 mod view;
 mod win;
 mod work;
 
+use std::cell::RefCell;
 use std::panic::catch_unwind;
 use std::path::PathBuf;
 use std::sync::mpsc::{channel, Sender};
@@ -24,7 +26,12 @@ pub const DARK: &str = "dark";
 const HOME: &str = "RIVOLI_HOME";
 
 fn folder() -> PathBuf {
-    std::env::var_os(HOME).map(PathBuf::from).unwrap_or_else(|| std::env::var_os("LOCALAPPDATA").map_or_else(std::env::temp_dir, PathBuf::from).join("Rivoli"))
+    settings::home()
+}
+
+fn can_save(dir: &std::path::Path) -> bool {
+    let probe = dir.join("can-save");
+    std::fs::create_dir_all(dir).and_then(|_| std::fs::write(&probe, "")).and_then(|_| std::fs::remove_file(&probe)).is_ok()
 }
 
 fn handle(window: &slint::Window) -> Option<isize> {
@@ -116,7 +123,7 @@ fn work_on(ui: &App, job: view::Job, tell: Sender<Do>) {
 
 fn connect(ui: &App, tell: Sender<Do>) {
     let data = Data::get(ui);
-    let (for_act, for_answer) = (tell.clone(), tell.clone());
+    let (for_act, for_answer, for_news) = (tell.clone(), tell.clone(), tell.clone());
     let send = move |d: Do| {
         let _ = tell.send(d);
     };
@@ -253,6 +260,33 @@ fn connect(ui: &App, tell: Sender<Do>) {
     });
 
     let weak = ui.as_weak();
+    data.on_news_look(move || {
+        if let Some(ui) = weak.upgrade() {
+            look_for_new(&ui, true);
+        }
+    });
+    let weak = ui.as_weak();
+    data.on_news_get(move || {
+        if let Some(ui) = weak.upgrade() {
+            get_new(&ui);
+        }
+    });
+    let weak = ui.as_weak();
+    data.on_news_later(move || {
+        if let Some(ui) = weak.upgrade() {
+            Data::get(&ui).set_news("".into());
+        }
+    });
+    let weak = ui.as_weak();
+    data.on_news_page(move || {
+        if let (false, Some(ui)) = (win::open_page(&format!("{}latest", update::PAGE)), weak.upgrade()) {
+            view::say(&ui, "Windows couldn't open that page.", "");
+        }
+    });
+    let s = for_news;
+    data.on_news_by_itself(move |on| drop(s.send(Do::Prefs(Prefs { by_hand: !on, ..view::prefs() }))));
+
+    let weak = ui.as_weak();
     ui.on_minimize(move || {
         if let Some(ui) = weak.upgrade() {
             ui.window().set_minimized(true);
@@ -266,6 +300,64 @@ fn connect(ui: &App, tell: Sender<Do>) {
     });
     ui.on_quit(|| {
         let _ = slint::quit_event_loop();
+    });
+}
+
+thread_local! {
+    static NEW: RefCell<Option<update::New>> = const { RefCell::new(None) };
+    static NEXT: RefCell<Option<update::Ready>> = const { RefCell::new(None) };
+}
+
+fn look_for_new(ui: &App, asked: bool) {
+    if asked {
+        view::news(ui, view::News::Looking);
+    }
+    let weak = ui.as_weak();
+    std::thread::spawn(move || {
+        let found = update::look(&folder(), asked);
+        if let Err(e) = &found {
+            work::log_problem(&folder(), "looking for a new version", &e.detail);
+        }
+        let _ = weak.upgrade_in_event_loop(move |ui| {
+            let news = match found {
+                Ok(Some(new)) => {
+                    let v = new.version.clone();
+                    NEW.set(Some(new));
+                    view::News::Here(v)
+                }
+                Ok(None) => view::News::None,
+                Err(e) if asked => view::News::Failed(e.plain.into(), false),
+                Err(_) => view::News::Quiet,
+            };
+            view::news(&ui, news);
+        });
+    });
+}
+
+fn get_new(ui: &App) {
+    let Some(new) = NEW.with_borrow(Clone::clone) else { return };
+    view::news(ui, view::News::Getting(new.version.clone(), 0));
+    let weak = ui.as_weak();
+    std::thread::spawn(move || {
+        let last = std::cell::Cell::new(0);
+        let far = |n| {
+            if n != last.replace(n) {
+                let v = new.version.clone();
+                let _ = weak.upgrade_in_event_loop(move |ui| view::news(&ui, view::News::Getting(v, n)));
+            }
+        };
+        let done = update::get(&folder(), &new, &far);
+        let _ = weak.upgrade_in_event_loop(move |ui| match done {
+            Ok(ready) => {
+                view::news(&ui, view::News::Restarting);
+                NEXT.set(Some(ready));
+                Timer::single_shot(Duration::from_millis(900), || drop(slint::quit_event_loop()));
+            }
+            Err(e) => {
+                work::log_problem(&folder(), "getting a new version", &e.detail);
+                view::news(&ui, view::News::Failed(e.plain.into(), true));
+            }
+        });
     });
 }
 
@@ -346,6 +438,10 @@ fn run() -> Result<(), slint::PlatformError> {
         let _ = weak.upgrade_in_event_loop(move |ui| {
             view::take(&ui, p);
             if Data::get(&ui).get_speed().is_empty() {
+                std::thread::spawn(|| update::sweep(&folder()));
+                if !view::prefs().by_hand {
+                    look_for_new(&ui, false);
+                }
                 let ui = ui.as_weak();
                 Timer::single_shot(Duration::ZERO, move || {
                     if let (Some(ui), Some(ms)) = (ui.upgrade(), win::since_start()) {
@@ -355,6 +451,13 @@ fn run() -> Result<(), slint::PlatformError> {
             }
         });
     };
+    view::news(&ui, view::News::Quiet);
+    match std::env::args().nth(1).as_deref() {
+        Some(update::UPDATED) => view::say(&ui, concat!("Rivoli is now ", env!("CARGO_PKG_VERSION"), "."), ""),
+        Some(update::FAILED) => view::say(&ui, "The update didn't work, so you still have the version from before. Try again later.", ""),
+        _ if !can_save(&folder()) => view::say(&ui, "Rivoli can't save in its folder, so it forgets your history when it closes. Moving it to another folder fixes that.", ""),
+        _ => {}
+    }
     work::start(folder(), inbox, tell.clone(), show);
     ui.show()?;
     round_when_open(&ui);
@@ -365,6 +468,10 @@ fn run() -> Result<(), slint::PlatformError> {
     if tell.send(Do::Stop(done)).is_ok() {
         let _ = wait.recv_timeout(Duration::from_secs(8));
     }
+    if let Some(ready) = NEXT.take() {
+        win::step_aside();
+        update::hand_over(ready).map_err(|e| slint::PlatformError::Other(format!("The new version didn't start. {e}")))?;
+    }
     Ok(())
 }
 
@@ -373,6 +480,9 @@ fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
     if args.first().is_some_and(|a| a == settings::admin::FLAG) {
         std::process::exit(settings::admin::run(&args[1..]));
+    }
+    if args.first().is_some_and(|a| a == update::FINISH) {
+        std::process::exit(update::finish(&args[1..]));
     }
     if std::env::var_os(HOME).is_none() && !win::first_copy() {
         return;

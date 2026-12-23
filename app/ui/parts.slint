@@ -385,13 +385,15 @@ component Choice inherits Tap {
     height: 34px;
     ring: 12px;
     Rectangle {
-        border-radius: 12px;
-        background: root.pressed ? Theme.pill-hover : root.hover || near ? Theme.pill : Theme.pill.with-alpha(0);
+        y: 1px;
+        height: parent.height - 2px;
+        border-radius: 11px;
+        background: root.pressed ? Theme.pill-hover : near ? Theme.pill : Theme.pill.with-alpha(0);
         HorizontalLayout {
             padding-left: 12px;
             padding-right: 10px;
             spacing: 8px;
-            Text { text: root.label; color: on ? Theme.text : Theme.soft; font-size: 13.5px; vertical-alignment: center; overflow: elide; horizontal-stretch: 1; min-width: 0px; }
+            Text { text: root.label; color: on || near ? Theme.text : Theme.soft; font-size: 13.5px; vertical-alignment: center; overflow: elide; horizontal-stretch: 1; min-width: 0px; }
             VerticalLayout { alignment: center; Icon { name: "check"; size: 15px; tint: on ? Theme.blue : Theme.blue.with-alpha(0); } }
         }
     }
@@ -429,8 +431,8 @@ export component Picker inherits Tap {
         forward-focus: move;
         sheet := Rectangle {
             border-radius: 18px;
-            background: Theme.pill-hover;
-            Rectangle { x: 2px; y: 2px; width: parent.width - 4px; height: parent.height - 4px; border-radius: 16px; background: Theme.card; }
+            background: Theme.pill;
+            Rectangle { x: 1px; y: 1px; width: parent.width - 2px; height: parent.height - 2px; border-radius: 17px; background: Theme.card; }
             property <int> near: pick;
             function show(i: int) {
                 near = max(0, min(options.length - 1, i));
@@ -465,6 +467,7 @@ export component Picker inherits Tap {
                     label: o;
                     on: i == pick;
                     near: i == sheet.near;
+                    changed hover => { if self.hover { sheet.near = i; } }
                     clicked => { root.choose(i); list.close(); }
                 }
             }

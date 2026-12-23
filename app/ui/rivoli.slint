@@ -1,4 +1,4 @@
-import { Theme, Palette, Icon, Tap, Button, Look, Logo, Headline, Scroller, Picker, Tray } from "parts.slint";
+import { Theme, Palette, Icon, Tap, Button, Look, Logo, Headline, Scroller, Picker, Tray, Switch } from "parts.slint";
 import { Data, Skin } from "data.slint";
 import { BackLink, Lines } from "screens.slint";
 
@@ -78,6 +78,41 @@ export component AboutRivoli inherits Scroller {
             Timer { interval: 2s; running: root.copied; triggered => { root.copied = false; } }
         }
         Rectangle { height: 0px; clip: true; board := TextInput { y: 20px; text: Data.details; single-line: false; read-only: true; enabled: false; accessible-role: none; } }
+    }
+    Tray {
+        icon: "update";
+        title: "New versions";
+        VerticalLayout {
+            padding: 18px;
+            padding-left: 20px;
+            padding-right: 22px;
+            spacing: 18px;
+            HorizontalLayout {
+                spacing: 16px;
+                VerticalLayout {
+                    horizontal-stretch: 1;
+                    alignment: center;
+                    spacing: 3px;
+                    Text { text: "Look by itself"; color: Theme.text; font-size: 14px; }
+                    Text { text: "Asks GitHub once a day. Nothing about your settings is sent"; color: Theme.soft; font-size: 12.5px; wrap: word-wrap; }
+                }
+                VerticalLayout { alignment: center; Switch { label: "Look for new versions by itself"; on: Data.news-auto; clicked => { Data.news-by-itself(!Data.news-auto); } } }
+            }
+            HorizontalLayout {
+                spacing: 16px;
+                VerticalLayout { horizontal-stretch: 1; alignment: center; Text { text: Data.news-note; color: Theme.text; font-size: 14px; wrap: word-wrap; } }
+                VerticalLayout {
+                    alignment: center;
+                    Button {
+                        height: 34px;
+                        arrow: false;
+                        enabled: !Data.news-busy;
+                        label: Data.news-go != "" ? Data.news-go : "Look now";
+                        clicked => { if Data.news-go != "" { Data.news-get(); } else { Data.news-look(); } }
+                    }
+                }
+            }
+        }
     }
     Tray { icon: "file"; title: "License and credits"; note: "Built with other people's open source work"; Lines { lines: Data.credits; } }
     Text { text: "Made by Kua. Rivoli isn't made by or connected to Microsoft. Windows is a trademark of Microsoft."; color: Theme.soft; font-size: 12.5px; wrap: word-wrap; }

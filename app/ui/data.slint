@@ -77,6 +77,11 @@ export global Data {
     in property <string> speed;
     in property <string> notice;
     in property <string> notice-link;
+    in property <string> news;
+    in property <string> news-go;
+    in property <bool> news-busy;
+    in property <string> news-note;
+    in property <bool> news-auto;
     in property <Question> question;
     in-out property <string> secret;
     in property <[color]> tints;
@@ -108,4 +113,9 @@ export global Data {
     callback more();
     callback answer(yes: bool);
     callback dismiss();
+    callback news-get();
+    callback news-look();
+    callback news-page();
+    callback news-later();
+    callback news-by-itself(on: bool);
 }

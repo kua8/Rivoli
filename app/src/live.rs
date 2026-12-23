@@ -207,7 +207,7 @@ fn quiet_settings_go_out_and_back() {
     let _restore = Restore(before.clone());
     let only = std::env::var("RIVOLI_ONLY").unwrap_or_default();
     let mut l = Live::open(PathBuf::from(std::env::var("RIVOLI_LIVE").expect("RIVOLI_LIVE")).join("quiet"));
-    l.tell.send(Do::Prefs(Prefs { on: true, levels: true, look: 0, mode: 0 })).unwrap();
+    l.tell.send(Do::Prefs(Prefs { on: true, levels: true, look: 0, mode: 0, by_hand: false })).unwrap();
     l.rest(300);
     let mut bad = vec![];
     let mut done = std::collections::HashSet::new();
@@ -224,6 +224,7 @@ fn quiet_settings_go_out_and_back() {
         let n = l.last.entries.len();
         l.set(&v.key, &to);
         let end = Instant::now() + Duration::from_secs(4);
+        l.rest(100);
         while Instant::now() < end && l.last.entries.len() == n && l.last.notice.is_none() {
             l.rest(60);
             if matches!(l.last.ask, Some(Ask::Keep { .. })) {
@@ -236,13 +237,19 @@ fn quiet_settings_go_out_and_back() {
             l.tell.send(Do::Undo(e.id)).unwrap();
         }
         l.rest(400);
-        if matches!(l.last.ask, Some(Ask::Keep { .. })) {
-            l.tell.send(Do::Answer(true)).unwrap();
-            l.rest(600);
+        let end = Instant::now() + Duration::from_secs(8);
+        while Instant::now() < end && l.last.entries.get(n).is_some_and(|e| !e.undone) && l.last.notice.is_none() {
+            if matches!(l.last.ask, Some(Ask::Keep { .. })) {
+                l.tell.send(Do::Answer(true)).unwrap();
+            }
+            l.rest(200);
         }
         let back = settings::read_one(&v.key).as_ref() == Ok(&v.value);
         if !went || !back || l.last.entries.len() != n + 1 {
             println!("{}: went {went}, back {back}, {} entries, {why:?} {:?}", v.id, l.last.entries.len() - n, l.last.notice);
+            for e in &l.last.entries[n..] {
+                println!("   {:?} {} {} -> {} undone {}", e.by, e.key, e.old, e.new, e.undone);
+            }
             bad.push(v.id);
         }
     }

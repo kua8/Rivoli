@@ -17,6 +17,7 @@ const FILTER: &str = r"Software\Microsoft\ColorFiltering";
 const LOGON: &str = r"Software\Microsoft\Windows NT\CurrentVersion\Winlogon";
 const CURSORS: &str = r"Control Panel\Cursors";
 const SCHEMES: &str = r"SOFTWARE\Microsoft\Windows\CurrentVersion\Control Panel\Cursors\Schemes";
+const USUAL: &str = r"SOFTWARE\Microsoft\Windows\CurrentVersion\Control Panel\Cursors\Default";
 const OWN_SCHEMES: &str = r"Control Panel\Cursors\Schemes";
 pub const AUDIO: &str = r"Software\Microsoft\Multimedia\Audio";
 pub const KEYS: [&str; 3] = [FILTER, LOGON, AUDIO];
@@ -102,15 +103,16 @@ fn show_pointer(v: &str) -> String {
 }
 
 fn pointer_write(v: &str) -> R<()> {
-    let files = if v.is_empty() || v == "Windows Default" { String::new() } else { scheme(v).ok_or("That pointer set has no saved files to go back to.")? };
+    let usual = v.is_empty() || v == "Windows Default";
+    let files = if usual { String::new() } else { scheme(v).ok_or("That pointer set has no saved files to go back to.")? };
     let files: Vec<&str> = files.split(',').collect();
     for (i, slot) in SLOTS.iter().enumerate() {
-        let file = files.get(i).copied().unwrap_or_default();
+        let file = if usual { reg_text(HKEY_LOCAL_MACHINE, USUAL, slot).unwrap_or_default() } else { files.get(i).copied().unwrap_or_default().into() };
         let b: Vec<u8> = file.encode_utf16().chain([0]).flat_map(u16::to_le_bytes).collect();
         reg_set(CURSORS, slot, REG_EXPAND_SZ, &b)?;
     }
     reg_set_text(CURSORS, "", v)?;
-    spi_set(SPI_SETCURSORS, 0, None)
+    unsafe { SystemParametersInfoW(SPI_SETCURSORS, 0, None, SPIF_SENDCHANGE) }.map_err(wes("pointer"))
 }
 
 const NO_GROUP: GUID = GUID::from_u128(0xfea3413e_7e05_4911_9a71_700331f1c294);
