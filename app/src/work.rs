@@ -151,6 +151,11 @@ pub struct Back {
     pub ids: Vec<i32>,
 }
 
+// Volume and brightness from when they were kept stay out of sight while they aren't.
+fn listed(entries: &[Entry], levels: bool) -> Vec<Entry> {
+    entries.iter().filter(|e| levels || settings::split(&e.key).is_none_or(|(k, _)| !k.level)).cloned().collect()
+}
+
 // Where each setting goes when all of these changes are undone, leaving out any that moved again since.
 pub fn all_back<'a>(entries: &[Entry], ids: &[i32], now: impl Fn(&str) -> Option<&'a str>) -> Vec<Back> {
     let mut out: Vec<(Back, &str)> = vec![];
@@ -272,7 +277,7 @@ impl<F: Fn(Picture)> Worker<F> {
         (self.show)(Picture {
             values: self.values.iter().map(shown).collect(),
             screens: display::screens().unwrap_or_default(),
-            entries: self.store.entries().to_vec(),
+            entries: listed(self.store.entries(), self.store.prefs().levels),
             prefs: self.store.prefs(),
             pins: self.store.pins().cloned(),
             ask: self.ask.clone(),
@@ -686,5 +691,11 @@ mod tests {
         let all = all_back(&entries, &[1, 2, 3, 4, 5, 6, 7], now);
         let all: Vec<_> = all.iter().map(|b| (b.key.as_str(), b.want.as_str(), b.ids.clone())).collect();
         assert_eq!(all, [("scroll_lines|", "3", vec![1, 3]), ("app_dark|", "off", vec![2])]);
+
+        let there_and_back = [made(1, "tips|", "on", "off", false), made(2, "tips|", "off", "on", false)];
+        assert!(all_back(&there_and_back, &[1, 2], |_| Some("on")).is_empty());
+        let mixed = [made(1, "volume|x", "20", "30", false), made(2, "tips|", "on", "off", false)];
+        assert_eq!(listed(&mixed, false).iter().map(|e| e.id).collect::<Vec<_>>(), [2]);
+        assert_eq!(listed(&mixed, true).len(), 2);
     }
 }

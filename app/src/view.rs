@@ -995,8 +995,8 @@ fn days(k: &Kept, p: &Picture, today: DateTime<Local>) -> (Vec<Day>, usize) {
     }
     let now = |key: &str| p.values.iter().find(|v| v.key == key).map(|v| v.value.as_str());
     let several = |items: &[Change]| {
-        let ids: Vec<i32> = items.iter().filter(|c| c.undo).map(|c| c.id).collect();
-        work::all_back(&p.entries, &ids, now).len() > 1
+        let ids: Vec<i32> = items.iter().map(|c| c.id).collect();
+        ids.len() > 1 && !work::all_back(&p.entries, &ids, now).is_empty()
     };
     let days = out
         .into_iter()

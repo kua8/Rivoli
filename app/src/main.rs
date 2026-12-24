@@ -338,7 +338,7 @@ fn connect(ui: &App, tell: Sender<Do>) {
     data.on_undo_day(move |i| {
         let day = weak.upgrade().and_then(|ui| Data::get(&ui).get_days().row_data(i as usize));
         if let Some(day) = day {
-            s(Do::UndoAll(day.items.iter().filter(|c| c.undo).map(|c| c.id).collect()));
+            s(Do::UndoAll(day.items.iter().map(|c| c.id).collect()));
         }
     });
     let s = send.clone();

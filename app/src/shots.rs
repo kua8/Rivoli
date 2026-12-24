@@ -439,6 +439,11 @@ fn draw_pins() {
         let v = full.values.iter().find(|v| v.id == kind).unwrap();
         Entry { id, key: v.key.clone(), name: v.name.into(), old: old.into(), new: v.value.clone(), old_text: "Off".into(), new_text: v.text.clone(), undone: false, ..full.entries[0].clone() }
     };
+    let mut two = vec![made(1, "snap", "x"), made(2, "tips", "x")];
+    two[0].undone = true;
+    view::take(&ui, Picture { entries: two, ..full.clone() });
+    assert!(Data::get(&ui).get_days().iter().all(|d| d.several));
+    s.shot("day-two");
     let some = vec![made(1, "snap", "x"), made(2, "tips", "x"), made(3, "transparency", "x")];
     view::take(&ui, Picture { entries: some.clone(), ..full.clone() });
     s.shot("day");
