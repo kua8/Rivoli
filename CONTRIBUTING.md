@@ -27,7 +27,7 @@ cargo test --workspace --locked
 
 The ignored tests are not part of CI. Some of them change real settings on your PC for a moment and put them back, so read a test before you run it.
 
-To try a release build, run `cargo build --release`. The exe is `target/release/Rivoli.exe`.
+To try a release build, run `cargo build --release`. The exe is `target/release/Rivoli.exe`. While it is in there it keeps its history in `Rivoli-data` beside it, away from the Rivoli you really use.
 
 ## Pull requests
 

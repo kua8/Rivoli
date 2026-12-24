@@ -10,11 +10,16 @@ static BY_THE_APP: LazyLock<Option<PathBuf>> = LazyLock::new(|| beside(&std::env
 fn beside(exe: &Path) -> Option<PathBuf> {
     let data = exe.parent()?.join(BESIDE);
     let named = exe.file_stem()?.to_string_lossy().to_lowercase().contains("portable");
-    (named || data.is_dir()).then_some(data)
+    (named || data.is_dir() || being_built(exe)).then_some(data)
+}
+
+// A copy still in cargo's folder stays away from the history of the Rivoli someone really uses.
+fn being_built(exe: &Path) -> bool {
+    exe.ancestors().skip(2).take(6).any(|dir| dir.join("CACHEDIR.TAG").is_file())
 }
 
 pub fn portable() -> bool {
-    BY_THE_APP.is_some()
+    BY_THE_APP.is_some() && !std::env::current_exe().is_ok_and(|exe| being_built(&exe))
 }
 
 pub fn home() -> PathBuf {
@@ -37,6 +42,19 @@ mod tests {
         assert_eq!(beside(&dir.join("Rivoli-Portable (1).exe")), Some(data.clone()));
         std::fs::create_dir_all(&data).unwrap();
         assert_eq!(beside(&dir.join("Rivoli.exe")), Some(data));
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn a_copy_being_built_keeps_away_from_the_real_history() {
+        let real = std::env::var_os("LOCALAPPDATA").map(|d| PathBuf::from(d).join("Rivoli"));
+        assert_ne!(Some(home()), real);
+        let dir = std::env::temp_dir().join(format!("rivoli-built-{}", std::process::id()));
+        let exe = dir.join("target").join("release").join("Rivoli.exe");
+        std::fs::create_dir_all(exe.parent().unwrap()).unwrap();
+        assert_eq!(beside(&exe), None);
+        std::fs::write(dir.join("target").join("CACHEDIR.TAG"), "").unwrap();
+        assert_eq!(beside(&exe), Some(exe.with_file_name(BESIDE)));
         std::fs::remove_dir_all(&dir).unwrap();
     }
 }
