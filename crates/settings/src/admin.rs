@@ -36,6 +36,8 @@ const DATA: &str = r"SOFTWARE\Policies\Microsoft\Windows\DataCollection";
 const SYSTEM: &str = r"SOFTWARE\Policies\Microsoft\Windows\System";
 const SHARE: &str = r"SOFTWARE\Policies\Microsoft\Windows\DeliveryOptimization";
 const SHARED: [(&str, &str); 4] = [("", "Windows decides"), ("0", "Microsoft only"), ("1", "PCs in your network too"), ("3", "PCs on the internet too")];
+const FIXES: &str = r"SOFTWARE\Microsoft\WindowsMitigation";
+const FIXING: [(&str, &str); 5] = [("", "Windows decides"), ("1", "Never fix it by itself"), ("2", "Ask first"), ("3", "Fix it, then tell you"), ("4", "Fix it quietly")];
 const DAY: u64 = 24 * 3600 * 10_000_000;
 const RESTART: i32 = 3010;
 const NEEDS_TERMS: i32 = -2145124318;
@@ -207,6 +209,7 @@ fn allowed(job: &str, part: &str, value: &str) -> bool {
         "active_hours" => part.is_empty() && hours(value).is_some(),
         "fix_network" => part.is_empty() && value.is_empty(),
         "share_updates" => part.is_empty() && matches!(value, "" | "0" | "1" | "3"),
+        "fixes" => part.is_empty() && FIXING.iter().any(|f| f.0 == value),
         "wake_lock" => part.is_empty() && flag,
         "sync_time" => part.is_empty() && value.is_empty(),
         "rename" => part.is_empty() && good_name(value),
@@ -292,6 +295,7 @@ fn work(job: &str, part: &str, v: &str) -> W<bool> {
             policy(SYSTEM, "UploadUserActivities", (!on).then_some(0))?;
         }
         "share_updates" => policy(SHARE, "DODownloadMode", v.parse().ok())?,
+        "fixes" => policy(FIXES, "UserPreference", v.parse().ok())?,
         "update_early" => put_number(UPDATE, "IsContinuousInnovationOptedIn", on as u32)?,
         "update_metered" => put_number(UPDATE, "AllowAutoWindowsUpdateDownloadOverMeteredNetwork", on as u32)?,
         "update_notify" => put_number(UPDATE, "RestartNotificationsAllowed2", on as u32)?,
@@ -685,6 +689,15 @@ pub const KINDS: &[Kind] = &[
         |v| SHARED.iter().find(|s| s.0 == v).map_or(format!("Mode {v}"), |s| s.1.into()),
         |_, _| Control::Pick(SHARED.iter().map(|s| (s.0.into(), s.1.into())).collect())
     ),
+    guarded!(
+        "fixes",
+        "When Windows finds a problem",
+        "troubleshoot fix repair automatic",
+        "ms-settings:troubleshoot",
+        || one(number(FIXES, "UserPreference").map(|v| v.to_string()).unwrap_or_default()),
+        |v| FIXING.iter().find(|s| s.0 == v).map_or(format!("Mode {v}"), |s| s.1.into()),
+        |_, _| Control::Pick(FIXING.iter().map(|s| (s.0.into(), s.1.into())).collect())
+    ),
     guarded!("startup_all", "Startup apps for everyone", "boot login autostart", "ms-settings:startupapps", startup_read, on_off_text, switch),
 ];
 
@@ -758,6 +771,8 @@ mod tests {
         let soon = day(ticks() + 7 * DAY);
         for (job, part, v) in [
             ("dev_mode", "", "on"),
+            ("fixes", "", "2"),
+            ("fixes", "", ""),
             ("rename", "", "my-pc2"),
             ("dns", id, "1.1.1.1, 1.0.0.1"),
             ("dns", id, ""),
@@ -776,6 +791,7 @@ mod tests {
         }
         let far = day(ticks() + 60 * DAY);
         for (job, part, v) in [
+            ("fixes", "", "5"),
             ("ip", id, "192.168.1.50"),
             ("ip", id, "192.168.1.0/24"),
             ("ip", id, "192.168.1.255/24"),

@@ -33,6 +33,7 @@ pub const KEYS: [&str; 22] = [
     PUSH, TOASTS, SEARCH, SEARCHING, START, CONTENT, STORAGE, CLIPBOARD, LIGHTING, DWM, AUTOPLAY, TYPING, GAMEBAR, CAPTURE, ACCESS, LANGUAGES, SPEECH, PRINTING, DEVELOPER, ENGAGE,
     ADS, PRIVACY,
 ];
+const MOBILE: &str = r"Software\Microsoft\Windows\CurrentVersion\Mobility";
 const DEVELOPER: &str = r"Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced\TaskbarDeveloperSettings";
 
 fn quiet() {}
@@ -135,6 +136,7 @@ pub const KINDS: &[Kind] = &[
     toggle!("taskbar_corner", "Far corner shows the desktop", "show desktop peek", "ms-settings:taskbar", ADVANCED, "TaskbarSd", 1, 0, true, taskbar),
     toggle!("clock_seconds", "Seconds in the taskbar clock", "time clock tray", "ms-settings:taskbar", ADVANCED, "ShowSecondsInSystemClock", 1, 0, false, taskbar),
     toggle!("end_task", "End task from the taskbar", "kill close force developer", "ms-settings:developers", DEVELOPER, "TaskbarEndTask", 1, 0, false, taskbar),
+    toggle!("phone", "Use your phone with this PC", "android iphone phone link mobile", "ms-settings:mobile-devices", MOBILE, "CrossDeviceEnabled", 1, 0, false, quiet),
     toggle!("start_recent", "Recently added apps in Start", "menu new", "ms-settings:personalization-start", START, "ShowRecentList", 1, 0, true, quiet),
     toggle!("start_most", "Most used apps in Start", "menu frequent", "ms-settings:personalization-start", START, "ShowFrequentList", 1, 0, false, quiet),
     toggle!(

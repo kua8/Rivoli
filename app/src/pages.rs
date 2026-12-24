@@ -65,6 +65,7 @@ pub static PAGES: &[Page] = &[
                 "",
                 &[
                     Things(List::Activation),
+                    Set("fixes", "Needs admin. Windows can run its own fixes"),
                     Win("Troubleshoot", "Fixes for common problems", "gear", "ms-settings:troubleshoot", "fix problem broken repair"),
                     Things(List::Recovery),
                     Win("Reset this PC", "Windows does this one itself", "update", "ms-settings:recovery", "recovery reset reinstall"),
@@ -238,6 +239,7 @@ pub static PAGES: &[Page] = &[
                     Set("autoplay", "Asks what to do when you plug in a drive"),
                     Set("lighting", "Colours on keyboards and mice that support it"),
                     Set("lighting_accent", ""),
+                    Set("phone", "Lets Phone Link and File Explorer reach it"),
                     Win("Mobile devices", "Your phone on this PC", "phone", "ms-settings:mobile-devices", "android iphone phone link"),
                     Page("cameras"),
                     Page("touchpad"),
@@ -754,7 +756,10 @@ pub static PAGES: &[Page] = &[
         parts: &[
             part("globe", "Yours", "Takes full effect the next time you sign in", &[Things(List::Languages)]),
             part("globe", "Add another", "Keyboards are on their own page", &[Things(List::MoreLanguages)]),
-            part("", "More", "", &[Win("What Windows itself speaks", "Another one needs a download", "windows", "ms-settings:regionlanguage", "display language pack")]),
+            part("", "More", "", &[
+                Set("windows_language", "Changes the next time you sign in"),
+                Win("Another language for Windows", "Windows has to download it first", "windows", "ms-settings:regionlanguage", "display language pack"),
+            ]),
         ],
     },
     Page {

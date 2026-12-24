@@ -1,7 +1,6 @@
 Windows couldn't start that.
 Windows couldn't open that page.
 That folder isn't there yet.
-Opened in {} ms
 The update didn't work, so you still have the version from before. Try again later.
 Rivoli can't save in its folder, so it forgets your history when it closes. Moving it to another folder fixes that.
 The new version didn't start. {}
@@ -254,7 +253,6 @@ Languages
 Takes full effect the next time you sign in
 Keyboards are on their own page
 What Windows itself speaks
-Another one needs a download
 Themes
 change the whole look of Windows at once.
 Your looks
@@ -431,8 +429,6 @@ and it wasn't from here.
 by you, right here.
 No changes yet,
 they'll be listed here by day.
-Watching {} settings
-The history is off
 Uninstall {}?
 It goes right away, with its settings. Rivoli can't undo this.
 Its own uninstaller opens next. Rivoli can't undo this.
@@ -1060,6 +1056,18 @@ It works now, but Windows may forget it. {}
 {} GB free of {} GB on {}
 AutoPlay
 Like .txt and .exe
+Use your phone with this PC
+Lets Phone Link and File Explorer reach it
+When Windows finds a problem
+Needs admin. Windows can run its own fixes
+Never fix it by itself
+Ask first
+Fix it, then tell you
+Fix it quietly
+Changes the next time you sign in
+Another language for Windows
+Windows has to download it first
+Windows kept its own language.
 search:undo
 search:fix
 search:reset

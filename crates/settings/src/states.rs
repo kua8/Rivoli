@@ -1,7 +1,6 @@
 use crate::win::*;
 use windows::core::{s, w, HSTRING, PWSTR};
 use windows::Security::Credentials::UI::{UserConsentVerifier, UserConsentVerifierAvailability};
-use windows::Win32::Globalization::{GetUserPreferredUILanguages, MUI_LANGUAGE_NAME};
 use windows::Win32::NetworkManagement::NetManagement::{NetApiBufferFree, NetGetJoinInformation, NetSetupDomainName};
 use windows::Win32::System::LibraryLoader::{GetProcAddress, LoadLibraryW};
 use windows::Win32::System::Registry::*;
@@ -17,7 +16,6 @@ pub fn states() -> Vec<(&'static str, String)> {
         ("ms-settings:windowsdefender", defender()),
         ("ms-settings:findmydevice", find_me()),
         ("ms-settings:deviceencryption", encrypted()),
-        ("ms-settings:regionlanguage", speaks()),
         ("ms-settings:taskbar", widgets()),
     ];
     all.into_iter().filter_map(|(link, s)| Some((link, s?))).collect()
@@ -101,12 +99,6 @@ fn encrypted() -> Option<String> {
         _ => "isn't encrypted",
     };
     Some(format!("{} {is}", drive.trim_end_matches('\\')))
-}
-
-fn speaks() -> Option<String> {
-    let (mut n, mut b, mut len) = (0, [0u16; 256], 256);
-    unsafe { GetUserPreferredUILanguages(MUI_LANGUAGE_NAME, &mut n, Some(PWSTR(b.as_mut_ptr())), &mut len) }.ok()?;
-    Some(crate::rest::language_name(&wide(&b)))
 }
 
 fn widgets() -> Option<String> {

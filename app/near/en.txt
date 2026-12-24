@@ -47,6 +47,6 @@ hotspot = share phone mobile internet
 installed apps = uninstall delete program remove software
 type_correct type_suggest = corrects wrong words autofill
 Magnifier text_size = zoom bigger glasses see
-Troubleshoot Reset~this~PC = broken working problem crash slow error
+fixes Troubleshoot Reset~this~PC = broken working problem crash slow error
 Windows~Security = hacked virus malware safe
 snap snap_assist = split half side windows

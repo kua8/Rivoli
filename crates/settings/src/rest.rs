@@ -4,7 +4,7 @@ use crate::{kind, on_off_text, one, slow, switch, Control, Kind};
 use std::ffi::c_void;
 use windows::core::{interface, s, w, IUnknown, IUnknown_Vtbl, GUID, HRESULT, HSTRING, PCWSTR, PWSTR};
 use windows::Win32::Foundation::LPARAM;
-use windows::Win32::Globalization::{EnumSystemLocalesEx, GetLocaleInfoEx, LOCALE_SLOCALIZEDDISPLAYNAME, LOCALE_SPECIFICDATA, LOCALE_WINDOWS};
+use windows::Win32::Globalization::{EnumSystemLocalesEx, EnumUILanguagesW, GetLocaleInfoEx, MUI_LANGUAGE_NAME, LOCALE_SLOCALIZEDDISPLAYNAME, LOCALE_SPECIFICDATA, LOCALE_WINDOWS};
 use windows::Win32::System::Com::{CoCreateInstance, CoTaskMemFree, CLSCTX_ALL};
 use windows::Win32::System::LibraryLoader::{GetProcAddress, LoadLibraryW};
 use windows::Win32::System::Registry::HKEY_CURRENT_USER;
@@ -84,7 +84,46 @@ pub const KINDS: &[Kind] = &[
     caption!("caption_edge", "Text edges", "CaptionEdgeEffect", EDGES),
     caption!("caption_back", "Behind the text", "BackgroundColor", COLOURS),
     caption!("caption_solid", "How solid that is", "BackgroundOpacity", SOLID),
+    slow(kind!(
+        "windows_language",
+        "What Windows itself speaks",
+        "display language pack interface",
+        "ms-settings:regionlanguage",
+        || one(speaks()?),
+        |_, v| speak(v),
+        language_name,
+        |_, _| Control::Pick(spoken().into_iter().map(|t| (t.clone(), language_name(&t))).collect())
+    )),
 ];
+
+fn spoken() -> Vec<String> {
+    unsafe extern "system" fn each(name: PCWSTR, out: isize) -> windows::core::BOOL {
+        let name = unsafe { name.to_string() }.unwrap_or_default();
+        unsafe { (*(out as *mut Vec<String>)).push(name) };
+        true.into()
+    }
+    let mut all: Vec<String> = vec![];
+    let _ = unsafe { EnumUILanguagesW(Some(each), MUI_LANGUAGE_NAME, &raw mut all as isize) };
+    all
+}
+
+// The pending one is what the next sign-in will use.
+fn speaks() -> R<String> {
+    let first = |name| texts(&reg_bytes(HKEY_CURRENT_USER, r"Control Panel\Desktop", name)?).into_iter().next();
+    first("PreferredUILanguagesPending").or_else(|| first("PreferredUILanguages")).or_else(|| spoken().into_iter().next()).ok_or_else(|| odd("display language", "none"))
+}
+
+fn speak(tag: &str) -> R<()> {
+    if !spoken().iter().any(|t| t == tag) {
+        return Err("That language isn't there anymore.".into());
+    }
+    let done = crate::gear::shell(&format!("$ErrorActionPreference = 'Stop'; Set-WinUILanguageOverride -Language '{tag}'"))?;
+    if done && speaks()?.eq_ignore_ascii_case(tag) {
+        Ok(())
+    } else {
+        Err("Windows kept its own language.".into())
+    }
+}
 
 pub fn language_name(tag: &str) -> String {
     let mut b = [0u16; 256];
@@ -119,8 +158,12 @@ fn set_languages(all: &[String]) -> R<()> {
 // From the registry, because Windows gives running apps the list from when they started.
 fn my_languages() -> R<Vec<String>> {
     let b = reg_bytes(HKEY_CURRENT_USER, r"Control Panel\International\User Profile", "Languages").ok_or_else(|| odd("languages", "no list"))?;
+    Ok(texts(&b))
+}
+
+fn texts(b: &[u8]) -> Vec<String> {
     let all: Vec<u16> = b.as_chunks::<2>().0.iter().map(|c| u16::from_le_bytes(*c)).collect();
-    Ok(all.split(|c| *c == 0).filter(|t| !t.is_empty()).map(String::from_utf16_lossy).collect())
+    all.split(|c| *c == 0).filter(|t| !t.is_empty()).map(String::from_utf16_lossy).collect()
 }
 
 pub fn move_language(tag: &str, how: Act) -> R<()> {

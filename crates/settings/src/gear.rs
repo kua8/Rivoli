@@ -228,7 +228,7 @@ pub fn clear_dns() -> R<String> {
     }
 }
 
-fn shell(script: &str) -> R<bool> {
+pub fn shell(script: &str) -> R<bool> {
     quietly(r"WindowsPowerShell\v1.0\powershell.exe", &["-NoProfile", "-NonInteractive", "-Command", script])
 }
 
