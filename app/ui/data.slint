@@ -48,7 +48,7 @@ export struct Side { id: string, icon: string, name: string }
 
 export struct View { id: string, up: string, up-name: string, side: string, icon: string, name: string, lead: string, rest: string, link: string }
 
-export struct Day { title: string, note: string, items: [Change] }
+export struct Day { title: string, note: string, several: bool, items: [Change] }
 
 export struct Monitor { name: string, note: string, x: length, y: length, w: length, h: length, main: bool }
 
@@ -121,6 +121,7 @@ export global Data {
     callback seek(text: string);
     callback jump(key: string);
     callback undo(id: int);
+    callback undo-day(day: int);
     callback prefs(on: bool, levels: bool);
     callback clear();
     callback more();

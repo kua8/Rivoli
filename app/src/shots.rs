@@ -435,6 +435,16 @@ fn draw_pins() {
     view::take(&ui, Picture { entries: full.entries.iter().filter(|e| e.by == history::By::Rivoli).cloned().collect(), ..full.clone() });
     s.shot("filter-none");
     view::only(&ui, 0);
+    let made = |id: i32, kind: &str, old: &str| {
+        let v = full.values.iter().find(|v| v.id == kind).unwrap();
+        Entry { id, key: v.key.clone(), name: v.name.into(), old: old.into(), new: v.value.clone(), old_text: "Off".into(), new_text: v.text.clone(), undone: false, ..full.entries[0].clone() }
+    };
+    let some = vec![made(1, "snap", "x"), made(2, "tips", "x"), made(3, "transparency", "x")];
+    view::take(&ui, Picture { entries: some.clone(), ..full.clone() });
+    s.shot("day");
+    view::take(&ui, Picture { entries: some, ask: Some(Ask::All(vec![1])), ..full.clone() });
+    s.shot("day-ask");
+    view::take(&ui, full.clone());
     view::turn(&ui, "carry");
     s.shot("carry");
     let mut file = crate::carry::read(view::file_text().as_bytes()).unwrap();

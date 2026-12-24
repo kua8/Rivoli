@@ -22,7 +22,7 @@ use history::Prefs;
 use raw_window_handle::{HasWindowHandle, RawWindowHandle};
 use settings::things::{self, List};
 use settings::Control;
-use slint::{ComponentHandle, Global, SharedString, Timer, TimerMode};
+use slint::{ComponentHandle, Global, Model, SharedString, Timer, TimerMode};
 use work::Do;
 
 slint::include_modules!();
@@ -316,6 +316,13 @@ fn connect(ui: &App, tell: Sender<Do>) {
     data.on_pin(move |key, on| {
         if let Some(all) = view::pin(&key, on) {
             s(Do::Pins(all));
+        }
+    });
+    let (weak, s) = (ui.as_weak(), send.clone());
+    data.on_undo_day(move |i| {
+        let day = weak.upgrade().and_then(|ui| Data::get(&ui).get_days().row_data(i as usize));
+        if let Some(day) = day {
+            s(Do::UndoAll(day.items.iter().filter(|c| c.undo).map(|c| c.id).collect()));
         }
     });
     let s = send.clone();

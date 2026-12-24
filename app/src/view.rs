@@ -14,7 +14,7 @@ use crate::carry;
 use crate::pages::{page, Page, Row, PAGES};
 use crate::seek::{self, Near, Text};
 use crate::words::tr;
-use crate::work::{Ask, Picture, Shown};
+use crate::work::{self, Ask, Picture, Shown};
 use crate::*;
 
 const AT_ONCE: usize = 60;
@@ -956,6 +956,13 @@ fn question(ask: &Option<Ask>) -> Question {
         Some(Ask::Again { name, now, old }) => {
             make("It's changed again since.".into(), format!("{name} is now {now}. Do you still want to put back {old}?"), "Put it back", "Leave it", -1)
         }
+        Some(Ask::All(_)) => make(
+            "Undo all of these?".into(),
+            "Each setting goes back to what it was. The ones about your screens, or that need admin, stay for you to undo one by one.".into(),
+            "Undo",
+            "Cancel",
+            -1,
+        ),
         Some(Ask::Clear) => make("Clear the history?".into(), "Your settings stay as they are, but you can't undo old changes after this.".into(), "Clear it", "Keep it", -1),
     }
 }
@@ -974,10 +981,16 @@ fn days(k: &Kept, p: &Picture, today: DateTime<Local>) -> (Vec<Day>, usize) {
             d.1.push(change(e, &p.values));
         }
     }
+    let now = |key: &str| p.values.iter().find(|v| v.key == key).map(|v| v.value.as_str());
+    let several = |items: &[Change]| {
+        let ids: Vec<i32> = items.iter().filter(|c| c.undo).map(|c| c.id).collect();
+        work::all_back(&p.entries, &ids, now).len() > 1
+    };
     let days = out
         .into_iter()
         .map(|(title, items)| Day {
             title: title.into(),
+            several: several(&items),
             note: tr(&if words::english() { count(items.len(), "change", "changes").to_lowercase() } else { format!("{} changes", items.len()) }),
             items: ModelRc::new(VecModel::from(items)),
         })
@@ -1027,7 +1040,7 @@ pub fn show(ui: &App) {
 
         let (list, older) = days(k, &p, today);
         let same = data.get_days().row_count() == list.len()
-            && data.get_days().iter().zip(&list).all(|(a, b)| a.title == b.title && a.note == b.note && a.items.iter().eq(b.items.iter()));
+            && data.get_days().iter().zip(&list).all(|(a, b)| a.title == b.title && a.note == b.note && a.several == b.several && a.items.iter().eq(b.items.iter()));
         if !same {
             data.set_days(ModelRc::new(VecModel::from(list)));
         }

@@ -444,10 +444,19 @@ export component History inherits Scroller {
         for name[i] in [Words.s("All changes"), Words.s("Made here"), Words.s("From outside")]: Filter { label: name; on: Data.only == i; clicked => { Data.show-only(i); } }
     }
     if Data.any && Data.days.length == 0: Text { horizontal-alignment: Words.side; text: Words.s("Nothing like that so far"); color: Theme.soft; font-size: 14px; }
-    for d in Data.days: Tray {
+    for d[n] in Data.days: Tray {
         title: d.title;
         note: d.note;
         for c[i] in d.items: ChangeRow { item: c; first: i == 0; last: i == d.items.length - 1; }
+        if d.several: Row {
+            height: 58px;
+            lead: 14px;
+            trail: 12px;
+            padding-top: 8px;
+            padding-bottom: 10px;
+            alignment: start;
+            Button { label: Words.s("Undo all of these"); arrow: false; clicked => { Data.undo-day(n); } }
+        }
     }
     if Data.older > 0: Row { height: 40px; alignment: start; Button { label: Words.s("Show older changes"); arrow: false; clicked => { Data.more(); } } }
     Tray {

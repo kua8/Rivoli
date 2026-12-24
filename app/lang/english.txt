@@ -1095,6 +1095,9 @@ Saved as {}.
 Windows couldn't save the file there.
 That isn't a settings file from Rivoli.
 Some settings in the file don't fit this PC
+Undo all of these
+Undo all of these?
+Each setting goes back to what it was. The ones about your screens, or that need admin, stay for you to undo one by one.
 search:undo
 search:fix
 search:reset

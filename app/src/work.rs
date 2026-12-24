@@ -18,6 +18,7 @@ pub enum Do {
     Slide(String, String),
     Set(Vec<(String, String)>),
     Undo(i32),
+    UndoAll(Vec<i32>),
     Answer(bool),
     Prefs(Prefs),
     Pins(Vec<String>),
@@ -44,6 +45,7 @@ pub struct Shown {
 pub enum Ask {
     Keep { name: String, text: String },
     Again { name: String, now: String, old: String },
+    All(Vec<i32>),
     Clear,
 }
 
@@ -131,6 +133,30 @@ fn is_mode(key: &str) -> bool {
 
 fn related(a: &str, b: &str) -> bool {
     a == b || (is_mode(a) && is_mode(b) && a.split_once('|').map(|k| k.1) == b.split_once('|').map(|k| k.1))
+}
+
+pub struct Back {
+    pub key: String,
+    pub want: String,
+    pub ids: Vec<i32>,
+}
+
+// Where each setting goes when all of these changes are undone, leaving out any that moved again since.
+pub fn all_back<'a>(entries: &[Entry], ids: &[i32], now: impl Fn(&str) -> Option<&'a str>) -> Vec<Back> {
+    let mut out: Vec<(Back, &str)> = vec![];
+    for e in entries.iter().filter(|e| ids.contains(&e.id) && !e.undone) {
+        if settings::split(&e.key).is_none_or(|(k, _)| k.ask || k.admin) {
+            continue;
+        }
+        match out.iter_mut().find(|b| b.0.key == e.key) {
+            Some((b, last)) => {
+                b.ids.push(e.id);
+                *last = &e.new;
+            }
+            None => out.push((Back { key: e.key.clone(), want: e.old.clone(), ids: vec![e.id] }, &e.new)),
+        }
+    }
+    out.into_iter().filter(|(b, last)| now(&b.key) == Some(last) && b.want != **last).map(|b| b.0).collect()
 }
 
 fn wait_for(key: &str, want: &str) -> Result<String, String> {
@@ -365,6 +391,18 @@ impl<F: Fn(Picture)> Worker<F> {
         }
     }
 
+    fn undo_all(&mut self, ids: &[i32]) {
+        self.read(false);
+        let all = all_back(self.store.entries(), ids, |key| self.values.iter().find(|v| v.key == key).map(|v| v.value.as_str()));
+        for b in all {
+            self.set(&b.key, &b.want, b.ids.last().copied());
+            if settings::read_one(&b.key).as_deref() == Ok(b.want.as_str()) {
+                b.ids.iter().for_each(|id| self.store.mark_undone(*id));
+            }
+        }
+        self.save();
+    }
+
     fn answer(&mut self, yes: bool) {
         if self.trying.is_some() {
             return self.finish(yes);
@@ -376,6 +414,7 @@ impl<F: Fn(Picture)> Worker<F> {
         }
         match (ask, again) {
             (Some(Ask::Again { .. }), Some(id)) => self.undo(id, true),
+            (Some(Ask::All(ids)), _) => self.undo_all(&ids),
             (Some(Ask::Clear), _) => {
                 self.store.clear();
                 self.save();
@@ -444,6 +483,12 @@ impl<F: Fn(Picture)> Worker<F> {
                 Some(Do::Undo(id)) => {
                     if self.trying.is_none() {
                         self.undo(id, false);
+                    }
+                    self.send();
+                }
+                Some(Do::UndoAll(ids)) => {
+                    if self.trying.is_none() {
+                        self.ask = Some(Ask::All(ids));
                     }
                     self.send();
                 }
@@ -527,4 +572,40 @@ pub fn start(dir: PathBuf, inbox: Receiver<Do>, tell: Sender<Do>, show: impl Fn(
         });
         w.run(inbox);
     });
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn undoes_a_day_at_once() {
+        let made = |id, key: &str, old: &str, new: &str, undone| Entry {
+            id,
+            at: 0,
+            by: By::Outside,
+            key: key.into(),
+            name: String::new(),
+            place: String::new(),
+            old: old.into(),
+            new: new.into(),
+            old_text: String::new(),
+            new_text: String::new(),
+            undone,
+        };
+        let entries = [
+            made(1, "scroll_lines|", "3", "5", false),
+            made(2, "app_dark|", "off", "on", false),
+            made(3, "scroll_lines|", "5", "9", false),
+            made(4, "snap|", "off", "on", false),
+            made(5, "dev_mode|", "off", "on", false),
+            made(6, "resolution|x", "1x1", "2x2", false),
+            made(7, "file_ext|", "on", "off", true),
+            made(8, "tips|", "on", "off", false),
+        ];
+        let now = |key: &str| Some(if key.starts_with("scroll") { "9" } else if key.starts_with("snap") { "off" } else if key.starts_with("resolution") { "2x2" } else { "on" });
+        let all = all_back(&entries, &[1, 2, 3, 4, 5, 6, 7], now);
+        let all: Vec<_> = all.iter().map(|b| (b.key.as_str(), b.want.as_str(), b.ids.clone())).collect();
+        assert_eq!(all, [("scroll_lines|", "3", vec![1, 3]), ("app_dark|", "off", vec![2])]);
+    }
 }
