@@ -13,6 +13,7 @@ mod work;
 use std::cell::RefCell;
 use std::panic::catch_unwind;
 use std::path::PathBuf;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{channel, Sender};
 use std::time::Duration;
 
@@ -27,6 +28,7 @@ slint::include_modules!();
 
 pub const DARK: &str = "dark";
 const HOME: &str = "RIVOLI_HOME";
+static STARTED: AtomicBool = AtomicBool::new(false);
 
 fn folder() -> PathBuf {
     settings::home()
@@ -461,17 +463,11 @@ fn run() -> Result<(), slint::PlatformError> {
     let show = move |p: work::Picture| {
         let _ = weak.upgrade_in_event_loop(move |ui| {
             view::take(&ui, p);
-            if Data::get(&ui).get_speed().is_empty() {
+            if !STARTED.swap(true, Ordering::Relaxed) {
                 std::thread::spawn(|| update::sweep(&folder()));
                 if !view::prefs().by_hand {
                     look_for_new(&ui, false);
                 }
-                let ui = ui.as_weak();
-                Timer::single_shot(Duration::ZERO, move || {
-                    if let (Some(ui), Some(ms)) = (ui.upgrade(), win::since_start()) {
-                        Data::get(&ui).set_speed(format!("Opened in {ms} ms").into());
-                    }
-                });
             }
         });
     };

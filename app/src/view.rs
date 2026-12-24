@@ -152,6 +152,8 @@ fn icon(id: &str) -> &str {
         "dynamic_lock" => "lock",
         "optional_data" | "ask_feedback" | "activity" => "eye",
         "share_updates" => "update",
+        "fixes" => "gear",
+        "windows_language" => "windows",
         "voice" => "speaker",
         "update_early" => "update",
         "update_metered" => "network",
@@ -937,8 +939,6 @@ pub fn show(ui: &App) {
         data.set_keeping(p.prefs.on);
         data.set_news_auto(!p.prefs.by_hand);
         data.set_levels(p.prefs.levels);
-        let watched = p.values.len();
-        data.set_status(tr(&if p.prefs.on { format!("Watching {watched} settings") } else { "The history is off".into() }));
         k.picture = Some(p);
     });
     if !cfg!(test) {

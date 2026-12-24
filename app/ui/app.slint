@@ -151,14 +151,6 @@ export component App inherits Window {
                         gap: 1px;
                         for s in Data.sides: SideItem { tight: root.height < 640px; icon: s.icon; label: s.name; on: s.id == Data.view.side && root.query == ""; clicked => { root.go(s.id); } }
                     }
-                    HorizontalLayout {
-                        height: 18px;
-                        padding-left: 14px;
-                        spacing: 9px;
-                        VerticalLayout { alignment: center; Rectangle { width: 7px; height: 7px; border-radius: 3.5px; background: Data.keeping ? Theme.green : Theme.soft; } }
-                        Text { text: Data.status; color: Theme.soft; font-size: 12px; vertical-alignment: center; horizontal-stretch: 1; overflow: elide; min-width: 0px; }
-                    }
-                    if Data.speed != "" && root.height > 680px: Text { height: 16px; text: "       " + Words.s(Data.speed); color: Theme.soft; font-size: 12px; }
                 }
                 VerticalLayout {
                     horizontal-stretch: 1;

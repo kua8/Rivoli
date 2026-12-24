@@ -1,9 +1,9 @@
 use windows::core::{w, HSTRING, PCWSTR};
-use windows::Win32::Foundation::{CloseHandle, GetLastError, ERROR_ALREADY_EXISTS, FILETIME, HWND, HANDLE, SYSTEMTIME};
+use windows::Win32::Foundation::{CloseHandle, GetLastError, ERROR_ALREADY_EXISTS, HWND, HANDLE, SYSTEMTIME};
 use windows::Win32::Globalization::{GetTimeFormatEx, TIME_NOSECONDS};
 use windows::Win32::Graphics::Dwm::{DwmSetWindowAttribute, DWMWA_WINDOW_CORNER_PREFERENCE, DWMWCP_ROUND};
 use windows::Win32::System::LibraryLoader::{SetDefaultDllDirectories, LOAD_LIBRARY_SEARCH_SYSTEM32};
-use windows::Win32::System::Threading::{CreateMutexW, GetCurrentProcess, GetProcessTimes};
+use windows::Win32::System::Threading::CreateMutexW;
 use windows::Win32::System::Com::CoTaskMemFree;
 use windows::Win32::UI::Shell::{FOLDERID_UserProgramFiles, SHGetKnownFolderPath, ShellExecuteW, KF_FLAG_DEFAULT};
 use windows::Win32::UI::WindowsAndMessaging::{FindWindowW, GetForegroundWindow, MessageBoxW, SetForegroundWindow, ShowWindow, MB_ICONERROR, SW_RESTORE, SW_SHOWNORMAL};
@@ -94,14 +94,6 @@ pub fn clock(hour: u32, minute: u32) -> String {
     } else {
         format!("{hour}:{minute:02}")
     }
-}
-
-pub fn since_start() -> Option<u128> {
-    let (mut born, mut a, mut b, mut c) = (FILETIME::default(), FILETIME::default(), FILETIME::default(), FILETIME::default());
-    unsafe { GetProcessTimes(GetCurrentProcess(), &mut born, &mut a, &mut b, &mut c) }.ok()?;
-    let ticks = ((born.dwHighDateTime as u64) << 32) | born.dwLowDateTime as u64;
-    let unix = std::time::Duration::from_nanos(ticks.checked_sub(116_444_736_000_000_000)? * 100);
-    std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH + unix).ok().map(|d| d.as_millis())
 }
 
 pub fn fatal(message: &str) {
