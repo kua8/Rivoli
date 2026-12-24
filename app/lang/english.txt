@@ -515,8 +515,6 @@ Changed today
 What changed, and what it was before
 When a setting changes, it shows up here with what it was before.
 The history is switched off. You can turn it on in History.
-Used most
-Right here, no digging
 Your screens
 Pick the one to change
 Show older changes
@@ -1068,6 +1066,13 @@ Changes the next time you sign in
 Another language for Windows
 Windows has to download it first
 Windows kept its own language.
+Pinned
+Click any setting's icon to add it or take it off
+Add a setting
+Pin {} to Home
+Take {} off Home
+Nothing is pinned yet
+Find a setting to pin
 search:undo
 search:fix
 search:reset

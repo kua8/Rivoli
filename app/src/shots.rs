@@ -159,6 +159,7 @@ fn open() -> (App, Stage, Picture) {
         values,
         screens: settings::display::screens().unwrap(),
         prefs: Prefs { on: true, levels: false, look: 0, mode: 0, by_hand: false, language: 0 },
+        pins: None,
         ask: None,
         notice: None,
         beat: 0,
@@ -421,6 +422,32 @@ fn draw_rings() {
 
 #[test]
 #[ignore = "reads this PC's settings and writes pictures"]
+fn draw_pins() {
+    let (ui, mut s, full) = open();
+    s.resize(1120., 1500., 1.);
+    let screen = format!("resolution|{}", full.screens[0].path);
+    let pins = ["volume|", "dark", "page:mouse", "ms-settings:family-group", "run:osk.exe", &screen, "gone|"].map(String::from).to_vec();
+    view::take(&ui, Picture { pins: Some(pins), ..full.clone() });
+    view::turn(&ui, "home");
+    s.shot("pins");
+    view::turn(&ui, "system");
+    s.settle();
+    s.shot("pins-system");
+    view::turn(&ui, "sound");
+    s.over(312., 283.);
+    s.shot("pins-hover");
+    s.over(312., 283. + 64.);
+    s.shot("pins-hover-on");
+    view::take(&ui, Picture { pins: Some(vec![]), entries: vec![], ..full.clone() });
+    view::turn(&ui, "home");
+    s.shot("pins-none");
+    assert_eq!(view::pin("volume|", true), Some(vec!["volume|".to_string()]));
+    assert_eq!(view::pin("do:Fonts|x", true), None);
+    assert_eq!(view::pin("volume|", false), None);
+}
+
+#[test]
+#[ignore = "writes pictures"]
 fn draw_seek() {
     let (ui, mut s, _) = open();
     let ctrl: slint::SharedString = slint::platform::Key::Control.into();

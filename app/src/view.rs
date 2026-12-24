@@ -668,7 +668,7 @@ pub fn seek(text: &str) {
     with(|k| {
         if let Some(p) = k.picture.take() {
             let lines = find(k, &p, text, QUICK, true);
-            update(&k.quick, lines);
+            update(&k.quick, mark(&p, lines));
             k.picture = Some(p);
         }
     });
@@ -691,18 +691,63 @@ fn run_line(name: &str, note: &str, icon: &str, file: &str) -> Line {
 }
 
 fn home(k: &mut Kept, p: &Picture) -> Vec<Line> {
-    let main = p.screens.first().map(|s| s.path.clone()).unwrap_or_default();
-    let mut out = vec![];
-    for id in ["brightness", "volume", "app_dark", "refresh_rate"] {
-        let on_screen = matches!(id, "brightness" | "refresh_rate");
-        let Some(v) = p.values.iter().find(|v| v.id == id && (!on_screen || v.key.ends_with(&main))) else { continue };
-        let mut l = line(k, v, &v.place, p.beat);
-        if id == "app_dark" {
-            (l.key, l.name, l.note) = (DARK.into(), tr("Dark mode"), tr("Apps and the taskbar"));
-        }
-        out.push(l);
+    pins(p).iter().filter_map(|key| pinned(k, p, key)).collect()
+}
+
+fn pins(p: &Picture) -> Vec<String> {
+    let main = p.screens.first().map(|s| s.path.as_str()).unwrap_or_default();
+    p.pins.clone().unwrap_or_else(|| vec![format!("brightness|{main}"), "volume|".into(), DARK.into(), format!("refresh_rate|{main}")])
+}
+
+// Volume follows whichever speaker is in use, so its pin does too.
+fn pin_key(key: &str) -> &str {
+    ["volume|", "mute|", "mic_volume|", "mic_mute|"].into_iter().find(|k| key.starts_with(k)).unwrap_or(key)
+}
+
+fn can_pin(key: &str) -> bool {
+    !key.is_empty() && key != FOLDER && !key.starts_with(DO)
+}
+
+fn pinned(k: &mut Kept, p: &Picture, key: &str) -> Option<Line> {
+    if key == DARK {
+        let v = p.values.iter().find(|v| v.id == "app_dark")?;
+        return Some(Line { key: DARK.into(), name: tr("Dark mode"), note: tr("Apps and the taskbar"), ..line(k, v, "", p.beat) });
     }
-    out
+    if let Some(id) = key.strip_prefix(GO) {
+        let at = PAGES.iter().find(|p| p.id == id)?;
+        return Some(page_line(at, if at.up.is_empty() { "" } else { page(at.up).name }));
+    }
+    if let Some(v) = p.values.iter().find(|v| pin_key(&v.key) == key) {
+        return Some(if is_list(v.id) { spot_line(k, v, v.name, p.beat) } else { line(k, v, &v.place, p.beat) });
+    }
+    PAGES.iter().flat_map(|at| at.parts.iter().flat_map(|x| x.rows).map(move |r| (at, r))).find_map(|(at, r)| match r {
+        Row::Run(name, _, icon, file, _) if key.strip_prefix(RUN) == Some(*file) => Some(run_line(name, at.name, icon, file)),
+        Row::Win(name, _, icon, link, _) if key == *link => Some(open_line(name, at.name, icon, link)),
+        _ => None,
+    })
+}
+
+// The list with this one added at the end, or taken out.
+pub fn pin(key: &str, on: bool) -> Option<Vec<String>> {
+    with(|k| {
+        let p = k.picture.as_ref()?;
+        let (key, mut all) = (pin_key(key), pins(p));
+        let had = all.iter().position(|x| x == key);
+        match (on, had) {
+            (true, None) if can_pin(key) => all.push(key.into()),
+            (false, Some(i)) => drop(all.remove(i)),
+            _ => return None,
+        }
+        Some(all)
+    })
+}
+
+fn mark(p: &Picture, mut lines: Vec<Line>) -> Vec<Line> {
+    let all = pins(p);
+    for l in &mut lines {
+        l.pin = if !can_pin(&l.key) { 0 } else if all.iter().any(|x| pin_key(&l.key) == x) { 2 } else { 1 };
+    }
+    lines
 }
 
 fn rows(k: &mut Kept, p: &Picture, rows: &[Row]) -> Vec<Line> {
@@ -789,7 +834,7 @@ fn fill(k: &mut Kept, p: &Picture, data: &Data) {
         } else {
             rows(k, p, x.rows)
         };
-        update(&k.groups[i], lines);
+        update(&k.groups[i], mark(p, lines));
     }
     let screen = p.screens.get(k.monitor).filter(|_| now.id == "display");
     let up = page(now.up);
@@ -884,10 +929,10 @@ pub fn show(ui: &App) {
         k.monitor = k.monitor.min(p.screens.len().saturating_sub(1));
 
         let lines = home(k, &p);
-        update(&k.home, lines);
+        update(&k.home, mark(&p, lines));
         fill(k, &p, &data);
         let lines = find(k, &p, &k.query.clone(), FOUND, false);
-        update(&k.found, lines);
+        update(&k.found, mark(&p, lines));
 
         let today = Local::now();
         let of_today: Vec<&Entry> = p.entries.iter().rev().filter(|e| local(e.at).date_naive() == today.date_naive()).collect();
@@ -1169,7 +1214,7 @@ pub fn search(text: &str) {
         k.query = text.into();
         if let Some(p) = k.picture.take() {
             let lines = find(k, &p, &k.query.clone(), FOUND, false);
-            update(&k.found, lines);
+            update(&k.found, mark(&p, lines));
             k.picture = Some(p);
         }
     });

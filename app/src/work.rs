@@ -20,6 +20,7 @@ pub enum Do {
     Undo(i32),
     Answer(bool),
     Prefs(Prefs),
+    Pins(Vec<String>),
     Clear,
     Look(bool),
     Stop(Sender<()>),
@@ -52,6 +53,7 @@ pub struct Picture {
     pub screens: Vec<Screen>,
     pub entries: Vec<Entry>,
     pub prefs: Prefs,
+    pub pins: Option<Vec<String>>,
     pub ask: Option<Ask>,
     pub notice: Option<String>,
     pub notice_link: &'static str,
@@ -231,6 +233,7 @@ impl<F: Fn(Picture)> Worker<F> {
             screens: display::screens().unwrap_or_default(),
             entries: self.store.entries().to_vec(),
             prefs: self.store.prefs(),
+            pins: self.store.pins().cloned(),
             ask: self.ask.clone(),
             notice_link: std::mem::take(&mut self.notice_link),
             notice: self.notice.take(),
@@ -450,6 +453,11 @@ impl<F: Fn(Picture)> Worker<F> {
                 }
                 Some(Do::Prefs(p)) => {
                     self.store.set_prefs(p);
+                    self.save();
+                    self.send();
+                }
+                Some(Do::Pins(pins)) => {
+                    self.store.set_pins(pins);
                     self.save();
                     self.send();
                 }

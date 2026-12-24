@@ -76,6 +76,7 @@ export component App inherits Window {
 
     property <string> query <=> find.text;
     property <bool> seeking;
+    property <bool> pinning;
     callback minimize();
     callback zoom();
     callback quit();
@@ -99,7 +100,7 @@ export component App inherits Window {
                 if e.text == Key.Escape { Data.answer(false); return accept; }
                 return reject;
             }
-            if e.modifiers.control && (e.text == "f" || e.text == "k") { root.seeking = true; return accept; }
+            if e.modifiers.control && (e.text == "f" || e.text == "k") { root.pinning = false; root.seeking = true; return accept; }
             if e.modifiers.control && !e.modifiers.alt && e.text.to-float() >= 1 && e.text.to-float() <= 9 { root.go(Data.sides[e.text.to-float() - 1].id); return accept; }
             if e.modifiers.alt && (e.text == Key.LeftArrow || e.text == Key.RightArrow) { root.travel((e.text == Key.RightArrow) != Words.flip); return accept; }
             if e.text == Key.Escape && root.query != "" { root.clear(); keys.focus(); return accept; }
@@ -234,7 +235,7 @@ export component App inherits Window {
                         enter := Timer { interval: 1ms; running: false; triggered => { self.running = false; rise = 0px; } }
                         animate rise { duration: enter.running ? 0ms : 380ms; easing: cubic-bezier(0.16, 1, 0.3, 1); }
                         if self.now == 0: Found { x: 0px; y: rise; width: parent.width; height: parent.height; query: root.query; }
-                        if self.now == 1: Home { x: 0px; y: rise; width: parent.width; height: parent.height; }
+                        if self.now == 1: Home { add => { root.pinning = true; root.seeking = true; } x: 0px; y: rise; width: parent.width; height: parent.height; }
                         if self.now == 2: History { x: 0px; y: rise; width: parent.width; height: parent.height; }
                         if self.now == 3: Page { x: 0px; y: rise; width: parent.width; height: parent.height; }
                         if self.now == 5: AboutRivoli { x: 0px; y: rise; width: parent.width; height: parent.height; }
@@ -247,7 +248,7 @@ export component App inherits Window {
         }
     }
     Timer { interval: 1900ms; running: Data.spot != ""; triggered => { Data.spot = ""; Data.spot-y = -1px; } }
-    if root.seeking && !Data.question.open: Seek { width: 100%; height: 100%; done => { root.seeking = false; keys.focus(); } }
+    if root.seeking && !Data.question.open: Seek { pinning: root.pinning; width: 100%; height: 100%; done => { root.seeking = false; keys.focus(); } }
     if Data.question.open: Rectangle {
         background: Theme.dark ? #000000b0 : #ffffffb8;
         init => { if !Data.question.secret { ask.focus(); } }

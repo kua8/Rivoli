@@ -67,6 +67,9 @@ struct Saved {
     last: BTreeMap<String, (String, String)>,
     entries: Vec<Entry>,
     trial: Option<Trial>,
+    // Nothing here means the ones Rivoli starts with.
+    #[serde(default)]
+    pins: Option<Vec<String>>,
 }
 
 pub struct Store {
@@ -100,6 +103,14 @@ impl Store {
 
     pub fn set_prefs(&mut self, p: Prefs) {
         self.saved.prefs = Some(p);
+    }
+
+    pub fn pins(&self) -> Option<&Vec<String>> {
+        self.saved.pins.as_ref()
+    }
+
+    pub fn set_pins(&mut self, pins: Vec<String>) {
+        self.saved.pins = Some(pins);
     }
 
     pub fn entries(&self) -> &[Entry] {

@@ -16,6 +16,32 @@ component Mark {
     }
 }
 
+component PinMark inherits Tap {
+    in property <Line> line;
+    in property <bool> home;
+    property <bool> on: line.pin == 2;
+    width: 40px;
+    height: 40px;
+    ring: 14px;
+    enabled: line.pin != 0;
+    label: Words.s(on ? "Take " + line.name + " off Home" : "Pin " + line.name + " to Home");
+    if !root.hover: Mark { icon: line.icon; face: line.face; lit: line.form == Form.switch && line.on; }
+    if root.hover: Rectangle {
+        border-radius: 14px;
+        background: root.pressed ? Theme.pill-hover : Theme.pill;
+        Icon { name: on ? "cross" : "pin"; size: 20px; tint: on ? Theme.text : Theme.blue; }
+    }
+    if on && !home && !root.hover: Rectangle {
+        x: Words.x(27px, self.width, parent.width);
+        y: 27px;
+        width: 18px;
+        height: 18px;
+        border-radius: 9px;
+        background: Theme.card;
+        Icon { name: "pin"; size: 13px; tint: Theme.blue; }
+    }
+}
+
 component OpenLink inherits Tap {
     ring: 17px;
     height: 34px;
@@ -69,6 +95,7 @@ component Dot inherits Tap {
 
 component Setting {
     in property <Line> line;
+    in property <bool> home;
     property <bool> leads: line.form == Form.page || line.form == Form.open || line.form == Form.run;
     property <bool> hot;
     property <bool> spot: Data.spot != "" && Data.spot == line.key;
@@ -98,7 +125,7 @@ component Setting {
         lead: 12px;
         trail: 14px;
         spacing: 14px;
-        VerticalLayout { alignment: center; Mark { icon: line.icon; face: line.face; lit: line.form == Form.switch && line.on; } }
+        VerticalLayout { alignment: center; PinMark { line: root.line; home: root.home; clicked => { Data.pin(line.key, line.pin != 2); } } }
         VerticalLayout {
             alignment: center;
             spacing: 2px;
@@ -226,10 +253,12 @@ component ChangeRow {
 
 export component Lines {
     in property <[Line]> lines;
-    VerticalLayout { for l in lines: Setting { line: l; } }
+    in property <bool> home;
+    VerticalLayout { for l in lines: Setting { line: l; home: root.home; } }
 }
 
 export component Home inherits Scroller {
+    callback add();
     pad: 32px;
     gap: 20px;
     Rectangle {
@@ -266,7 +295,22 @@ export component Home inherits Scroller {
             }
         }
     }
-    Tray { icon: "home"; title: Words.s("Used most"); note: Words.s("Right here, no digging"); Lines { lines: Data.home; } }
+    Tray {
+        icon: "pin";
+        title: Words.s("Pinned");
+        note: Words.s("Click any setting's icon to add it or take it off");
+        Lines { lines: Data.home; home: true; }
+        if Data.home.length == 0: Rectangle { height: 56px; Text { horizontal-alignment: Words.side; x: 14px; width: parent.width - 28px; text: Words.s("Nothing is pinned yet"); color: Theme.soft; font-size: 13.5px; } }
+        Row {
+            height: 64px;
+            lead: 14px;
+            trail: 12px;
+            padding-top: 12px;
+            padding-bottom: 12px;
+            alignment: start;
+            Button { label: Words.s("Add a setting"); arrow: false; clicked => { root.add(); } }
+        }
+    }
 }
 
 component MonitorBox inherits Tap {
@@ -413,6 +457,7 @@ export component Found inherits Scroller {
 
 component Quick inherits Tap {
     in property <Line> line;
+    in property <bool> pinning;
     in property <bool> on;
     height: 52px;
     ring: 16px;
@@ -435,18 +480,20 @@ component Quick inherits Tap {
                 if line.note != "": Text { horizontal-alignment: Words.side; text: line.note; color: Theme.soft; font-size: 12px; overflow: elide; min-width: 0px; }
             }
             Text { text: line.text; color: Theme.soft; font-size: 13px; vertical-alignment: center; horizontal-alignment: Words.far; overflow: elide; min-width: min(self.preferred-width, 110px); max-width: 170px; }
-            VerticalLayout { alignment: center; Arrow { out: line.form == Form.open; tint: on ? Theme.text : Theme.soft; nudge: on; } }
+            if !pinning: VerticalLayout { alignment: center; Arrow { out: line.form == Form.open; tint: on ? Theme.text : Theme.soft; nudge: on; } }
+            if pinning: VerticalLayout { alignment: center; Icon { name: line.pin == 2 ? "check" : "pin"; size: 18px; tint: on ? Theme.blue : Theme.soft; } }
         }
     }
 }
 
 export component Seek {
     callback done();
+    in property <bool> pinning;
     property <int> at;
     property <int> count: Data.quick.length;
     function go(i: int) {
         if i >= 0 && i < count {
-            Data.jump(Data.quick[i].key);
+            if pinning { Data.pin(Data.quick[i].key, true); } else { Data.jump(Data.quick[i].key); }
             root.done();
         }
     }
@@ -493,7 +540,7 @@ export component Seek {
                             reject
                         }
                     }
-                    if find.text == "": Text { x: Words.x(0px, self.width, parent.width); height: 100%; text: Words.s("Find a setting"); color: Theme.soft; font-size: 17px; vertical-alignment: center; }
+                    if find.text == "": Text { x: Words.x(0px, self.width, parent.width); height: 100%; text: Words.s(pinning ? "Find a setting to pin" : "Find a setting"); color: Theme.soft; font-size: 17px; vertical-alignment: center; }
                 }
                 VerticalLayout {
                     alignment: center;
@@ -501,7 +548,7 @@ export component Seek {
                 }
             }
             Rectangle { height: 8px; Rectangle { y: 2px; x: 8px; width: parent.width - 16px; height: 1px; background: Theme.rim; } }
-            for l[i] in Data.quick: Quick { line: l; on: i == root.at; clicked => { root.go(i); } changed hover => { if self.hover { root.at = i; } } }
+            for l[i] in Data.quick: Quick { line: l; pinning: root.pinning; on: i == root.at; clicked => { root.go(i); } changed hover => { if self.hover { root.at = i; } } }
             if root.count == 0: VerticalLayout {
                 padding: 16px;
                 padding-top: 10px;

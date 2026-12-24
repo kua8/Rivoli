@@ -22,6 +22,8 @@ export struct Line {
     act: string,
     also: string,
     beat: int,
+    // 0 can't be pinned to Home, 1 can, 2 is.
+    pin: int,
 }
 
 export struct Change {
@@ -108,6 +110,7 @@ export global Data {
     callback slid(key: string, at: float);
     callback choose(key: string, pick: int);
     callback open(key: string);
+    callback pin(key: string, on: bool);
     callback travel(forward: bool);
     callback act(key: string, second: bool);
     callback look-at(monitor: int);

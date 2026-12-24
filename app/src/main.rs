@@ -279,6 +279,12 @@ fn connect(ui: &App, tell: Sender<Do>) {
         }
     });
     let s = send.clone();
+    data.on_pin(move |key, on| {
+        if let Some(all) = view::pin(&key, on) {
+            s(Do::Pins(all));
+        }
+    });
+    let s = send.clone();
     data.on_undo(move |id| s(Do::Undo(id)));
     let s = send.clone();
     data.on_prefs(move |on, levels| s(Do::Prefs(Prefs { on, levels, ..view::prefs() })));
