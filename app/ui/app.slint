@@ -194,7 +194,7 @@ export component App inherits Window {
                     y: 0px;
                     width: parent.width - side.width;
                     height: 100%;
-                    if Data.news != "": VerticalLayout {
+                    if Data.news != "" && (Data.notice == "" || Data.news-busy): VerticalLayout {
                         padding: 14px;
                         padding-bottom: 0px;
                         Rectangle {
@@ -211,7 +211,7 @@ export component App inherits Window {
                             }
                         }
                     }
-                    if Data.notice != "": VerticalLayout {
+                    if Data.notice != "" && !(Data.news != "" && Data.news-busy): VerticalLayout {
                         padding: 14px;
                         padding-bottom: 0px;
                         Rectangle {

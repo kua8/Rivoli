@@ -212,6 +212,18 @@ fn draw_news_and_lists() {
             view::turn(&ui, "home");
             s.shot(&format!("news-{name}-{tag}"));
         }
+        let notice = || Data::get(&ui).get_notice().to_string();
+        view::news(&ui, view::News::Quiet);
+        view::say(&ui, view::UPDATED, "");
+        view::news(&ui, view::News::Here("0.9.0".into()));
+        assert_eq!(notice(), "");
+        view::say(&ui, "Windows couldn't open that page.", "");
+        view::news(&ui, view::News::Here("0.9.0".into()));
+        assert!(!notice().is_empty());
+        s.shot(&format!("one-bar-{tag}"));
+        view::news(&ui, view::News::Checking);
+        s.shot(&format!("one-bar-checking-{tag}"));
+        view::say(&ui, "", "");
         view::news(&ui, view::News::Here("0.2.0".into()));
         s.resize(900., 1300., 1.5);
         view::turn(&ui, "rivoli");

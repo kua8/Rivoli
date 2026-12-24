@@ -479,9 +479,23 @@ fn look_for_new(ui: &App, asked: bool) {
 
 fn get_new(ui: &App) {
     let Some(new) = NEW.with_borrow(Clone::clone) else { return };
-    view::news(ui, view::News::Getting(new.version.clone(), 0));
+    view::news(ui, view::News::Checking);
     let weak = ui.as_weak();
     std::thread::spawn(move || {
+        // What's known can be a day old, and a newer one may be out by now.
+        let new = match update::look(&folder(), true) {
+            Ok(Some(newest)) => newest,
+            Ok(None) => {
+                let _ = weak.upgrade_in_event_loop(|ui| view::news(&ui, view::News::None));
+                return;
+            }
+            Err(e) => {
+                work::log_problem(&folder(), "looking for a new version", &e.detail);
+                new
+            }
+        };
+        let v = new.version.clone();
+        let _ = weak.upgrade_in_event_loop(move |ui| view::news(&ui, view::News::Getting(v, 0)));
         let last = std::cell::Cell::new(0);
         let far = |n| {
             if n != last.replace(n) {
@@ -590,7 +604,7 @@ fn run() -> Result<(), slint::PlatformError> {
     };
     view::news(&ui, view::News::Quiet);
     match std::env::args().nth(1).as_deref() {
-        Some(update::UPDATED) => view::say(&ui, concat!("Rivoli is now ", env!("CARGO_PKG_VERSION"), "."), ""),
+        Some(update::UPDATED) => view::say(&ui, view::UPDATED, ""),
         Some(update::FAILED) => view::say(&ui, "The update didn't work, so you still have the version from before. Try again later.", ""),
         _ if !can_save(&folder()) => view::say(&ui, "Rivoli can't save in its folder, so it forgets your history when it closes. Moving it to another folder fixes that.", ""),
         _ => {}

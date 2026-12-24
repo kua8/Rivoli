@@ -405,9 +405,13 @@ pub fn prefs() -> Prefs {
     with(|k| k.picture.as_ref().map(|p| p.prefs)).unwrap_or(Prefs { on: true, levels: false, look: 0, mode: 0, by_hand: false, language: 0 })
 }
 
+pub const UPDATED: &str = concat!("Rivoli is now ", env!("CARGO_PKG_VERSION"), ".");
+
+#[derive(Clone)]
 pub enum News {
     Quiet,
     Looking,
+    Checking,
     None,
     Here(String),
     Getting(String, u32),
@@ -418,15 +422,19 @@ pub enum News {
 pub fn news(ui: &App, n: News) {
     let data = Data::get(ui);
     let mine = format!("You have {}.", env!("CARGO_PKG_VERSION"));
-    let (bar, go, busy, note) = match n {
+    let (bar, go, busy, note) = match n.clone() {
         News::Quiet => (String::new(), "", false, mine),
         News::Looking => (String::new(), "", true, "Asking GitHub".into()),
+        News::Checking => ("Asking GitHub".into(), "", true, "Asking GitHub".into()),
         News::None => (String::new(), "", false, format!("{mine} That's the newest one.")),
         News::Here(v) => (format!("Rivoli {v} is here."), "Update", false, format!("{mine} Rivoli {v} is here.")),
         News::Getting(v, n) => (format!("Getting Rivoli {v}, {n}%"), "", true, format!("Getting Rivoli {v}, {n}%")),
         News::Restarting => ("Rivoli closes and comes back new.".into(), "", true, "Rivoli closes and comes back new.".into()),
         News::Failed(why, again) => (if again { why.clone() } else { String::new() }, if again { "Try again" } else { "" }, false, why),
     };
+    if matches!(n, News::Here(_)) && data.get_notice() == tr(UPDATED) {
+        data.set_notice("".into());
+    }
     data.set_news(tr(&bar));
     data.set_news_go(tr(go));
     data.set_news_busy(busy);
