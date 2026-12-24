@@ -199,6 +199,21 @@ component UndoButton inherits Tap {
     }
 }
 
+component ChangeMark inherits Tap {
+    in property <Change> item;
+    width: 40px;
+    height: 40px;
+    ring: 14px;
+    enabled: Data.one == "";
+    label: root.enabled ? Words.s("See every change of " + item.name) : "";
+    if !root.hover: Mark { icon: item.icon; face: item.face; }
+    if root.hover: Rectangle {
+        border-radius: 14px;
+        background: root.pressed ? Theme.pill-hover : Theme.pill;
+        Icon { name: "history"; size: 20px; tint: Theme.blue; }
+    }
+}
+
 component ChangeRow {
     in property <Change> item;
     in property <bool> first;
@@ -217,7 +232,7 @@ component ChangeRow {
         lead: 12px;
         trail: 14px;
         spacing: 14px;
-        VerticalLayout { alignment: center; Mark { icon: item.icon; face: item.face; } }
+        VerticalLayout { alignment: center; ChangeMark { item: item; clicked => { Data.show-one(item.id); } } }
         VerticalLayout {
             alignment: center;
             spacing: 2px;
@@ -421,6 +436,8 @@ component Option {
 
 component Filter inherits Tap {
     in property <bool> on;
+    in property <string> word: self.label;
+    in property <bool> closes;
     ring: 17px;
     height: 34px;
     horizontal-stretch: 0;
@@ -429,7 +446,7 @@ component Filter inherits Tap {
         border-radius: 17px;
         background: on ? (root.hover ? Theme.blue.brighter(12%) : Theme.blue) : root.pressed ? Theme.pill-hover : root.hover ? Theme.pill : Theme.tray;
         animate background { duration: 140ms; }
-        Row { lead: 16px; trail: 16px; Text { text: root.label; color: on ? #ffffff : root.hover ? Theme.text : Theme.soft; font-size: 13.5px; vertical-alignment: center; } }
+        Row { lead: 16px; trail: closes ? 12px : 16px; spacing: 8px; Text { text: root.word; overflow: elide; max-width: 420px; color: on ? #ffffff : root.hover ? Theme.text : Theme.soft; font-size: 13.5px; vertical-alignment: center; } if closes: VerticalLayout { alignment: center; Icon { name: "cross"; size: 14px; tint: #ffffff; } } }
     }
 }
 
@@ -442,6 +459,11 @@ export component History inherits Scroller {
         spacing: 8px;
         alignment: start;
         for name[i] in [Words.s("All changes"), Words.s("Made here"), Words.s("From outside")]: Filter { label: name; on: Data.only == i; clicked => { Data.show-only(i); } }
+    }
+    if Data.one != "": Row {
+        height: 34px;
+        alignment: start;
+        Filter { on: true; closes: true; word: Data.one; label: Words.s("Show every setting again"); clicked => { Data.show-one(-1); } }
     }
     if Data.any && Data.days.length == 0: Text { horizontal-alignment: Words.side; text: Words.s("Nothing like that so far"); color: Theme.soft; font-size: 14px; }
     for d[n] in Data.days: Tray {

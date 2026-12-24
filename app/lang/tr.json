@@ -1105,6 +1105,8 @@
  "Open a page from the sidebar": "Kenar çubuğundan bir sayfa aç",
  "Close a search or a question": "Aramayı veya soruyu kapat",
  "Move around, then press": "Gezin ve bas",
+ "See every change of {}": "{} için tüm değişiklikleri gör",
+ "Show every setting again": "Tüm ayarları yeniden göster",
  "search:undo": "geri al",
  "search:fix": "onar düzelt",
  "search:reset": "sıfırla",

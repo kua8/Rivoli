@@ -1104,6 +1104,8 @@ A mouse's side buttons do this too
 Open a page from the sidebar
 Close a search or a question
 Move around, then press
+See every change of {}
+Show every setting again
 search:undo
 search:fix
 search:reset

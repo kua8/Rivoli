@@ -1105,6 +1105,8 @@
  "Open a page from the sidebar": "פתיחת דף מסרגל הצד",
  "Close a search or a question": "סגירה של חיפוש או שאלה",
  "Move around, then press": "מעבר ולחיצה",
+ "See every change of {}": "כל השינויים של {}",
+ "Show every setting again": "להציג שוב את כל ההגדרות",
  "search:undo": "ביטול חזרה",
  "search:fix": "תיקון לתקן",
  "search:reset": "איפוס",

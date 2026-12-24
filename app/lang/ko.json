@@ -1105,6 +1105,8 @@
  "Open a page from the sidebar": "사이드바의 페이지 열기",
  "Close a search or a question": "검색이나 질문 닫기",
  "Move around, then press": "이동한 다음 누르기",
+ "See every change of {}": "{}의 모든 변경 보기",
+ "Show every setting again": "모든 설정 다시 보기",
  "search:undo": "되돌리기 취소",
  "search:fix": "고치기 수리 복구",
  "search:reset": "초기화",

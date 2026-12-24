@@ -75,6 +75,8 @@ export global Data {
     // 0 every change, 1 the ones made here, 2 the rest.
     in property <int> only;
     in property <bool> any;
+    // The setting the history is showing on its own.
+    in property <string> one;
     in property <string> days-lead;
     in property <string> days-rest;
     in property <[Monitor]> monitors;
@@ -127,6 +129,7 @@ export global Data {
     callback clear();
     callback more();
     callback show-only(which: int);
+    callback show-one(id: int);
     callback answer(yes: bool);
     callback dismiss();
     callback news-get();

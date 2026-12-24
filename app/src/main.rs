@@ -354,6 +354,16 @@ fn connect(ui: &App, tell: Sender<Do>) {
         }
     });
     let weak = ui.as_weak();
+    data.on_show_one(move |id| {
+        if let Some(ui) = weak.upgrade() {
+            if Data::get(&ui).get_view().id != "history" {
+                view::leave("history");
+                visit(&ui, "history");
+            }
+            view::only_one(&ui, id);
+        }
+    });
+    let weak = ui.as_weak();
     data.on_more(move || {
         if let Some(ui) = weak.upgrade() {
             view::more(&ui);

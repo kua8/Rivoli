@@ -1105,6 +1105,8 @@
  "Open a page from the sidebar": "Een pagina uit de zijbalk openen",
  "Close a search or a question": "Een zoekopdracht of vraag sluiten",
  "Move around, then press": "Verplaatsen en indrukken",
+ "See every change of {}": "Alle wijzigingen van {} bekijken",
+ "Show every setting again": "Weer alle instellingen tonen",
  "search:undo": "ongedaan maken terug",
  "search:fix": "repareren herstellen",
  "search:reset": "opnieuw instellen resetten",

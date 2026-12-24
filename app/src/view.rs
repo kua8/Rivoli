@@ -58,6 +58,7 @@ struct Kept {
     more: usize,
     file: Option<carry::File>,
     only: i32,
+    one: Option<String>,
     lists: HashMap<String, (Vec<SharedString>, ModelRc<SharedString>)>,
     home: Rc<VecModel<Line>>,
     groups: Vec<Rc<VecModel<Line>>>,
@@ -980,7 +981,7 @@ fn question(ask: &Option<Ask>) -> Question {
 fn days(k: &Kept, p: &Picture, today: DateTime<Local>) -> (Vec<Day>, usize) {
     let shown = AT_ONCE * (k.more + 1);
     let mut out: Vec<(String, Vec<Change>)> = vec![];
-    let fits = |e: &&Entry| k.only == 0 || (k.only == 1) == (e.by == By::Rivoli);
+    let fits = |e: &&Entry| (k.only == 0 || (k.only == 1) == (e.by == By::Rivoli)) && k.one.as_ref().is_none_or(|o| *o == e.key);
     let all = p.entries.iter().filter(fits).count();
     for e in p.entries.iter().rev().filter(fits).take(shown) {
         let title = day_name(local(e.at), today);
@@ -1020,6 +1021,10 @@ pub fn show(ui: &App) {
         let lines = find(k, &p, &k.query.clone(), FOUND, false);
         update(&k.found, mark(&p, lines));
 
+        if k.one.as_ref().is_some_and(|o| !p.entries.iter().any(|e| e.key == *o)) {
+            k.one = None;
+        }
+
         let today = Local::now();
         let of_today: Vec<&Entry> = p.entries.iter().rev().filter(|e| local(e.at).date_naive() == today.date_naive()).collect();
         let all = of_today.len();
@@ -1056,6 +1061,8 @@ pub fn show(ui: &App) {
         }
         data.set_older(older as i32);
         data.set_only(k.only);
+        let one = k.one.as_ref().and_then(|o| p.entries.iter().rev().find(|e| e.key == *o));
+        data.set_one(one.map(|e| tr(&e.name)).unwrap_or_default());
         data.set_any(!p.entries.is_empty());
         let (lead, rest) = match p.entries.len() {
             0 => ("No changes yet,".into(), "they'll be listed here by day."),
@@ -1122,7 +1129,10 @@ pub fn flip_now(key: &str, on: bool) {
 }
 
 pub fn turn(ui: &App, id: &str) {
-    with(|k| k.page = Some(page(id)));
+    with(|k| {
+        k.page = Some(page(id));
+        k.one = None;
+    });
     show(ui);
 }
 
@@ -1310,6 +1320,16 @@ pub fn search(text: &str) {
 
 pub fn only(ui: &App, which: i32) {
     with(|k| (k.only, k.more) = (which, 0));
+    show(ui);
+}
+
+// Every change of the setting this one belongs to, or of all settings again.
+pub fn only_one(ui: &App, id: i32) {
+    with(|k| {
+        let entries = k.picture.as_ref().map(|p| p.entries.as_slice()).unwrap_or_default();
+        k.one = entries.iter().find(|e| e.id == id).map(|e| e.key.clone());
+        (k.only, k.more) = (0, 0);
+    });
     show(ui);
 }
 

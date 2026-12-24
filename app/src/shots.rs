@@ -442,6 +442,11 @@ fn draw_pins() {
     let some = vec![made(1, "snap", "x"), made(2, "tips", "x"), made(3, "transparency", "x")];
     view::take(&ui, Picture { entries: some.clone(), ..full.clone() });
     s.shot("day");
+    view::only_one(&ui, 2);
+    assert_eq!(Data::get(&ui).get_days().iter().map(|d| d.items.row_count()).sum::<usize>(), 1);
+    s.shot("one");
+    view::only_one(&ui, -1);
+    assert_eq!(Data::get(&ui).get_one(), "");
     view::take(&ui, Picture { entries: some, ask: Some(Ask::All(vec![1])), ..full.clone() });
     s.shot("day-ask");
     view::take(&ui, full.clone());

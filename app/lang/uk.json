@@ -1105,6 +1105,8 @@
  "Open a page from the sidebar": "Відкрити сторінку з бічної панелі",
  "Close a search or a question": "Закрити пошук або запитання",
  "Move around, then press": "Перейти й натиснути",
+ "See every change of {}": "Усі зміни: {}",
+ "Show every setting again": "Знову показати всі налаштування",
  "search:undo": "скасувати повернути",
  "search:fix": "виправити полагодити",
  "search:reset": "скинути",

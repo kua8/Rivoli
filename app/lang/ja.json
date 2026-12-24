@@ -1105,6 +1105,8 @@
  "Open a page from the sidebar": "サイドバーのページを開く",
  "Close a search or a question": "検索や質問を閉じる",
  "Move around, then press": "移動して押す",
+ "See every change of {}": "{} の変更をすべて見る",
+ "Show every setting again": "すべての設定をもう一度表示",
  "search:undo": "元に戻す 取り消し",
  "search:fix": "直す 修理",
  "search:reset": "リセット 初期化",

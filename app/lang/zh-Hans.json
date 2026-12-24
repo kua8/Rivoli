@@ -1105,6 +1105,8 @@
  "Open a page from the sidebar": "打开侧边栏中的页面",
  "Close a search or a question": "关闭搜索或提问",
  "Move around, then press": "移动并按下",
+ "See every change of {}": "查看“{}”的所有更改",
+ "Show every setting again": "重新显示所有设置",
  "search:undo": "撤销 恢复",
  "search:fix": "修复",
  "search:reset": "重置",

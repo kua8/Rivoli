@@ -1105,6 +1105,8 @@
  "Open a page from the sidebar": "Apri una pagina dalla barra laterale",
  "Close a search or a question": "Chiudi una ricerca o una domanda",
  "Move around, then press": "Spostati e premi",
+ "See every change of {}": "Vedi tutte le modifiche di {}",
+ "Show every setting again": "Mostra di nuovo tutte le impostazioni",
  "search:undo": "annulla",
  "search:fix": "ripara correggi",
  "search:reset": "reimposta ripristina",

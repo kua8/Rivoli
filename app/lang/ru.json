@@ -1105,6 +1105,8 @@
  "Open a page from the sidebar": "Открыть страницу из боковой панели",
  "Close a search or a question": "Закрыть поиск или вопрос",
  "Move around, then press": "Перейти и нажать",
+ "See every change of {}": "Все изменения: {}",
+ "Show every setting again": "Снова показать все настройки",
  "search:undo": "отменить вернуть",
  "search:fix": "исправить починить",
  "search:reset": "сбросить сброс",

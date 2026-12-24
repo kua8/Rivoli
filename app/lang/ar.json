@@ -1105,6 +1105,8 @@
  "Open a page from the sidebar": "فتح صفحة من الشريط الجانبي",
  "Close a search or a question": "إغلاق بحث أو سؤال",
  "Move around, then press": "التنقل ثم الضغط",
+ "See every change of {}": "عرض كل تغييرات {}",
+ "Show every setting again": "عرض كل الإعدادات من جديد",
  "search:undo": "تراجع رجوع",
  "search:fix": "إصلاح تصليح",
  "search:reset": "إعادة تعيين",
