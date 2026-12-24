@@ -7,7 +7,7 @@
 **Windows Settings, rebuilt to be quick.**<br />
 Shows what changed, what it was before, and puts it back with one click.
 
-[Features](#features) &nbsp;·&nbsp; [Get it](#get-it) &nbsp;·&nbsp; [Documentation](#documentation) &nbsp;·&nbsp; [Privacy](#privacy) &nbsp;·&nbsp; [Contributing](#contributing) &nbsp;·&nbsp; [Report a bug](https://github.com/kua8/Rivoli/issues/new/choose)
+[Features](#features) &nbsp;·&nbsp; [Get it](#get-it) &nbsp;·&nbsp; [Documentation](#documentation) &nbsp;·&nbsp; [Privacy](#privacy) &nbsp;·&nbsp; [Contributing](#contributing) &nbsp;·&nbsp; [Report a bug](https://github.com/sonder-studio/Rivoli/issues/new/choose)
 
 <br />
 
@@ -47,7 +47,7 @@ Rivoli doesn't replace all of Windows Settings. A few things, such as default ap
 
 ## Get it
 
-You need Windows 11, but no admin rights. Download one of these from the [latest release](https://github.com/kua8/Rivoli/releases/latest):
+You need Windows 11, but no admin rights. Download one of these from the [latest release](https://github.com/sonder-studio/Rivoli/releases/latest):
 
 | File | What it does |
 | --- | --- |
@@ -104,7 +104,7 @@ Open **About Rivoli**, then **Rivoli's look**, to pick the colors and light or d
 - **"Windows kept it at …":** another app may have changed the setting straight back. Audio and monitor tools often do this.
 - **Night light can't be switched:** if it was never used on this PC, turn it on once in Windows first.
 - **A setting is missing:** some only show up when the PC supports them, such as HDR or touchpad options.
-- **Anything else:** open an [issue](https://github.com/kua8/Rivoli/issues/new/choose). The technical details are in `problems.log`, in `%LOCALAPPDATA%\Rivoli` for the installed app or in `Rivoli-data` for the portable one. Read it before you share it, because it can contain the names of your devices, networks and folders.
+- **Anything else:** open an [issue](https://github.com/sonder-studio/Rivoli/issues/new/choose). The technical details are in `problems.log`, in `%LOCALAPPDATA%\Rivoli` for the installed app or in `Rivoli-data` for the portable one. Read it before you share it, because it can contain the names of your devices, networks and folders.
 
 ## Privacy
 
@@ -123,7 +123,7 @@ Bug reports, ideas and pull requests are welcome. [CONTRIBUTING.md](CONTRIBUTING
 You need Windows 11, [Rust](https://rustup.rs) and the Visual Studio C++ build tools.
 
 ```powershell
-git clone https://github.com/kua8/Rivoli.git
+git clone https://github.com/sonder-studio/Rivoli.git
 cd Rivoli
 cargo build --release
 ```
@@ -132,7 +132,7 @@ The app is then at `target\release\Rivoli.exe`. To make the setup from it, run `
 
 ### Send a pull request
 
-1. For a new feature, open an [issue](https://github.com/kua8/Rivoli/issues/new/choose) first so we can agree on it. Bug fixes and documentation can go straight to a pull request.
+1. For a new feature, open an [issue](https://github.com/sonder-studio/Rivoli/issues/new/choose) first so we can agree on it. Bug fixes and documentation can go straight to a pull request.
 2. Fork the repository and make a branch. Keep it to one change.
 3. If you touched a setting, switch it in the real app, check that Windows really changed, and switch it back.
 4. Run what the checks run:

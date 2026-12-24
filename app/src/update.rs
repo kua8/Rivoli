@@ -17,9 +17,9 @@ use crate::win;
 pub const FINISH: &str = "--finish-update";
 pub const UPDATED: &str = "--updated";
 pub const FAILED: &str = "--update-failed";
-pub const PAGE: &str = "https://github.com/kua8/Rivoli/releases/";
-const HOMES: [&str; 2] = [PAGE, "https://github.com/sonder-studio/Rivoli/releases/"];
-const LATEST: &str = "https://api.github.com/repos/kua8/Rivoli/releases/latest";
+pub const PAGE: &str = "https://github.com/sonder-studio/Rivoli/releases/";
+const HOMES: [&str; 2] = [PAGE, "https://github.com/kua8/Rivoli/releases/"];
+const LATEST: &str = "https://api.github.com/repos/sonder-studio/Rivoli/releases/latest";
 const SETUP: &str = "Rivoli-Setup.exe";
 const PORTABLE: &str = "Rivoli-portable.exe";
 const PLAIN: &str = "Rivoli.exe";
@@ -294,9 +294,9 @@ mod tests {
         assert!(read(&news("v0.9.0", &url, &digest), "0.10.0").is_none());
         assert!(read(&news("next", &url, &digest), "0.1.0").is_none());
         assert!(read(b"nothing", "0.1.0").is_none());
-        let moved = "https://github.com/sonder-studio/Rivoli/releases/download/v0.10.0/Rivoli.exe";
-        assert!(read(&news("v0.10.0", moved, &digest), "0.9.3").unwrap().plain.is_some_and(|i| i.url == moved));
-        let near = "https://github.com/sonder-studio/Rivoli-other/releases/download/v0.10.0/Rivoli.exe";
+        let old = "https://github.com/kua8/Rivoli/releases/download/v0.10.0/Rivoli.exe";
+        assert!(read(&news("v0.10.0", old, &digest), "0.9.3").unwrap().plain.is_some_and(|i| i.url == old));
+        let near = "https://github.com/kua8/Rivoli-other/releases/download/v0.10.0/Rivoli.exe";
         for (url, digest) in [("https://example.com/Rivoli.exe", digest.as_str()), (near, &digest), (&url, "sha256:abc"), (&url, "")] {
             assert!(read(&news("v0.10.0", url, digest), "0.1.0").unwrap().plain.is_none());
         }
