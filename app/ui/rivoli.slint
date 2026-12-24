@@ -129,6 +129,7 @@ export component AboutRivoli inherits Scroller {
             }
         }
     }
+    Tray { icon: "keyboard"; title: Words.s("Keyboard shortcuts"); Lines { lines: Data.shortcuts; } }
     Tray { icon: "file"; title: Words.s("License and credits"); note: Words.s("Built with other people's open source work"); Lines { lines: Data.credits; } }
     Text { horizontal-alignment: Words.side; text: Words.s("Made by Kua. Rivoli isn't made by or connected to Microsoft. Windows is a trademark of Microsoft."); color: Theme.soft; font-size: 12.5px; wrap: word-wrap; }
 }

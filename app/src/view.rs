@@ -375,6 +375,16 @@ fn about_rivoli(data: &Data) {
         page_line(page("skin"), "Eight sets of colors for this window"),
         page_line(page("about"), "Name, processor, memory, Windows version"),
     ])));
+    let find = tr("Ctrl F");
+    let ctrl = find.trim_end_matches('F');
+    let key = |name: &str, note: &str, press: &str, icon: &str| Line { note: tr(note), text: press.into(), ..info(name, "", icon) };
+    data.set_shortcuts(ModelRc::new(VecModel::from(vec![
+        key("Find a setting", "", &find, "search"),
+        key("Go back or forward", "A mouse's side buttons do this too", "Alt \u{2190}  Alt \u{2192}", "mouse"),
+        key("Open a page from the sidebar", "", &format!("{ctrl}1 \u{2013} 9"), "apps"),
+        key("Close a search or a question", "", "Esc", "cross"),
+        key("Move around, then press", "", "Tab, Enter", "pointer"),
+    ])));
     let known = |name: &str, note: &str, license: &str, icon: &str| Line { note: tr(note), ..info(name, license, icon) };
     let count = PARTS.lines().count();
     data.set_credits(ModelRc::new(VecModel::from(vec![

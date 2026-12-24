@@ -390,7 +390,7 @@ fn draw_languages() {
         view::stated(&ui, settings::states());
         let file = crate::carry::read(br#"{"rivoli_settings":1,"settings":{"app_dark|":"off","text_size|":"125","access|webcam":"off","x|":""}}"#).unwrap();
         view::compare(&ui, file);
-        for (tag2, w, h) in [("small", 900., 600.), ("tall", 1120., 1500.)] {
+        for (tag2, w, h) in [("small", 900., 600.), ("tall", 1120., 1700.)] {
             s.resize(w, h, 1.);
             for page in if w < 1000. { vec!["home", "history", "display", "skin", "carry"] } else { vec!["display", "privacy", "taskbar", "rivoli", "accounts", "mouse", "sound", "update"] }
             {
