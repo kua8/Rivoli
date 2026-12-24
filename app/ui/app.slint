@@ -90,7 +90,7 @@ export component App inherits Window {
             if root.seeking || root.query != "" { root.seeking = false; root.clear(); keys.focus(); } else { Data.travel(forward); }
         }
     }
-    function go(id: string) { root.clear(); Data.open("page:" + id); }
+    public function go(id: string) { root.seeking = false; root.clear(); Data.open("page:" + id); }
 
     keys := FocusScope {
         focus-on-click: false;

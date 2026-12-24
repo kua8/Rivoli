@@ -29,6 +29,9 @@ slint::include_modules!();
 
 pub const DARK: &str = "dark";
 const HOME: &str = "RIVOLI_HOME";
+pub const GOTO: &str = "--page";
+const NO_MENU: &str = "--no-menu";
+const MENU: [&str; 6] = ["display", "sound", "network", "devices", "update", "history"];
 static STARTED: AtomicBool = AtomicBool::new(false);
 
 fn folder() -> PathBuf {
@@ -57,8 +60,11 @@ fn round_when_open(ui: &App) {
                 settings::admin::belongs_to(hwnd);
                 win::round_corners(hwnd);
                 let weak = ui.as_weak();
-                win::on_sides(hwnd, move |forward| {
-                    let _ = weak.upgrade_in_event_loop(move |ui| ui.invoke_travel(forward));
+                win::on_sides(hwnd, move |go| {
+                    let _ = weak.upgrade_in_event_loop(move |ui| match go {
+                        win::Go::Turn(forward) => ui.invoke_travel(forward),
+                        win::Go::Page(id) => go_to(&ui, &id),
+                    });
                 });
             }
             None => round_when_open(&ui),
@@ -129,6 +135,12 @@ fn work_on(ui: &App, job: view::Job, tell: Sender<Do>) {
             let _ = tell.send(Do::Changed);
         });
     });
+}
+
+fn go_to(ui: &App, id: &str) {
+    if pages::PAGES.iter().any(|p| p.id == id) && !Data::get(ui).get_question().open {
+        ui.invoke_go(id.into());
+    }
 }
 
 fn visit(ui: &App, id: &str) {
@@ -579,6 +591,13 @@ fn run() -> Result<(), slint::PlatformError> {
         _ if !can_save(&folder()) => view::say(&ui, "Rivoli can't save in its folder, so it forgets your history when it closes. Moving it to another folder fixes that.", ""),
         _ => {}
     }
+    if let Some(id) = asked_page() {
+        go_to(&ui, &id);
+    }
+    if std::env::var_os(HOME).is_none() {
+        let items = MENU.map(|id| (words::tr(pages::page(id).name).to_string(), id));
+        std::thread::spawn(move || win::menu(&items));
+    }
     work::start(folder(), inbox, tell.clone(), show);
     place(&ui);
     let weak = ui.as_weak();
@@ -605,6 +624,11 @@ fn run() -> Result<(), slint::PlatformError> {
     Ok(())
 }
 
+fn asked_page() -> Option<String> {
+    let mut args = std::env::args().skip(1);
+    (args.next()? == GOTO).then(|| args.next())?
+}
+
 fn main() {
     win::lock_down_libraries();
     let args: Vec<String> = std::env::args().skip(1).collect();
@@ -614,7 +638,10 @@ fn main() {
     if args.first().is_some_and(|a| a == update::FINISH) {
         std::process::exit(update::finish(&args[1..]));
     }
-    if std::env::var_os(HOME).is_none() && !win::first_copy() {
+    if args.first().is_some_and(|a| a == NO_MENU) {
+        std::process::exit(win::menu(&[]).is_err() as i32);
+    }
+    if std::env::var_os(HOME).is_none() && !win::first_copy(asked_page().as_deref()) {
         return;
     }
     let problem = match catch_unwind(run) {
@@ -623,6 +650,16 @@ fn main() {
         Err(_) => "Something unexpected went wrong.".into(),
     };
     win::fatal(&words::tr(&format!("Rivoli had to close. {problem}")));
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn the_menu_opens_real_pages() {
+        for id in super::MENU {
+            assert!(crate::pages::PAGES.iter().any(|p| p.id == id), "{id}");
+        }
+    }
 }
 
 #[cfg(test)]

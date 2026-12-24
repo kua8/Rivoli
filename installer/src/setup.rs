@@ -251,6 +251,7 @@ pub fn uninstall(places: &Places, history: bool, step: &dyn Fn(Step)) -> R<()> {
     step(Step::Closing);
     close(places)?;
     step(Step::Removing);
+    drop_menu(places);
     let files = fs::read_dir(&places.app).into_iter().flatten().flatten().filter(|f| ours(&f.file_name().to_string_lossy()));
     for f in files {
         again(|| fs::remove_file(f.path())).map_err(file("removing"))?;
@@ -264,6 +265,19 @@ pub fn uninstall(places: &Places, history: bool, step: &dyn Fn(Step)) -> R<()> {
     }
     step(Step::Listing);
     win::drop_key(&places.key).map_err(windows("installed apps", "Windows didn't take Rivoli off its list of apps."))
+}
+
+// Only Rivoli itself can take back the menu on its taskbar button.
+fn drop_menu(places: &Places) {
+    let Ok(mut child) = Command::new(places.exe()).arg("--no-menu").creation_flags(CREATE_NO_WINDOW.0).spawn() else { return };
+    for _ in 0..100 {
+        if !matches!(child.try_wait(), Ok(None)) {
+            return;
+        }
+        std::thread::sleep(Duration::from_millis(50));
+    }
+    let _ = child.kill();
+    let _ = child.wait();
 }
 
 fn forget(dir: &Path) -> io::Result<()> {

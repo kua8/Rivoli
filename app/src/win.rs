@@ -1,14 +1,20 @@
-use windows::core::{w, HSTRING, PCWSTR};
+use windows::core::{w, Interface, HSTRING, PCWSTR};
 use windows::Win32::Foundation::{CloseHandle, GetLastError, ERROR_ALREADY_EXISTS, HANDLE, HWND, LPARAM, LRESULT, POINT, SYSTEMTIME, WPARAM};
 use windows::Win32::Globalization::{GetTimeFormatEx, TIME_NOSECONDS};
 use windows::Win32::Graphics::Dwm::{DwmSetWindowAttribute, DWMWA_WINDOW_CORNER_PREFERENCE, DWMWCP_ROUND};
 use windows::Win32::Graphics::Gdi::{MonitorFromPoint, MONITOR_DEFAULTTONULL};
 use windows::Win32::System::LibraryLoader::{SetDefaultDllDirectories, LOAD_LIBRARY_SEARCH_SYSTEM32};
 use windows::Win32::System::Threading::CreateMutexW;
-use windows::Win32::System::Com::CoTaskMemFree;
+use windows::Win32::Storage::EnhancedStorage::PKEY_Title;
+use windows::Win32::System::Com::StructuredStorage::PROPVARIANT;
+use windows::Win32::System::Com::{CoCreateInstance, CoInitializeEx, CoTaskMemFree, CLSCTX_INPROC_SERVER, COINIT_APARTMENTTHREADED};
+use windows::Win32::System::DataExchange::COPYDATASTRUCT;
+use windows::Win32::UI::Shell::Common::{IObjectArray, IObjectCollection};
+use windows::Win32::UI::Shell::PropertiesSystem::IPropertyStore;
+use windows::Win32::UI::Shell::{DestinationList, EnumerableObjectCollection, ICustomDestinationList, IShellLinkW, ShellLink};
 use windows::Win32::UI::Shell::{DefSubclassProc, FOLDERID_UserProgramFiles, SHGetKnownFolderPath, SetWindowSubclass, ShellExecuteW, KF_FLAG_DEFAULT};
 use windows::Win32::UI::WindowsAndMessaging::{
-    FindWindowW, GetForegroundWindow, GetWindowPlacement, MessageBoxW, SetForegroundWindow, ShowWindow, MB_ICONERROR, SW_RESTORE, SW_SHOWNORMAL, WINDOWPLACEMENT, WM_APPCOMMAND,
+    FindWindowW, GetForegroundWindow, GetWindowPlacement, MessageBoxW, SendMessageTimeoutW, SetForegroundWindow, ShowWindow, MB_ICONERROR, SMTO_ABORTIFHUNG, SW_RESTORE, SW_SHOWNORMAL, WINDOWPLACEMENT, WM_APPCOMMAND, WM_COPYDATA,
     WM_XBUTTONDBLCLK, WM_XBUTTONDOWN, WM_XBUTTONUP,
 };
 
@@ -18,7 +24,10 @@ pub fn lock_down_libraries() {
 
 static ONLY: std::sync::atomic::AtomicIsize = std::sync::atomic::AtomicIsize::new(0);
 
-pub fn first_copy() -> bool {
+// Tells a page apart from anything else another program might send.
+const PAGE: usize = 0x5256_4c50;
+
+pub fn first_copy(page: Option<&str>) -> bool {
     unsafe {
         let made = CreateMutexW(None, false, w!("Local\\RivoliApp"));
         let taken = GetLastError() == ERROR_ALREADY_EXISTS;
@@ -29,6 +38,10 @@ pub fn first_copy() -> bool {
         if let Ok(window) = FindWindowW(PCWSTR::null(), w!("Rivoli")) {
             let _ = ShowWindow(window, SW_RESTORE);
             let _ = SetForegroundWindow(window);
+            if let Some(page) = page {
+                let note = COPYDATASTRUCT { dwData: PAGE, cbData: page.len() as u32, lpData: page.as_ptr() as _ };
+                SendMessageTimeoutW(window, WM_COPYDATA, WPARAM(0), LPARAM(&raw const note as isize), SMTO_ABORTIFHUNG, 3000, None);
+            }
         }
         false
     }
@@ -63,10 +76,25 @@ pub fn round_corners(hwnd: isize) {
     let _ = unsafe { DwmSetWindowAttribute(HWND(hwnd as _), DWMWA_WINDOW_CORNER_PREFERENCE, (&raw const round).cast(), size_of_val(&round) as u32) };
 }
 
-type Turn = Box<dyn Fn(bool)>;
+pub enum Go {
+    Turn(bool),
+    Page(String),
+}
+
+type Turn = Box<dyn Fn(Go)>;
 
 // The side buttons of a mouse, and the back and forward keys some keyboards have.
 unsafe extern "system" fn sides(h: HWND, m: u32, wp: WPARAM, lp: LPARAM, _: usize, turn: usize) -> LRESULT {
+    if m == WM_COPYDATA {
+        let note = &*(lp.0 as *const COPYDATASTRUCT);
+        if note.dwData == PAGE && (1..32).contains(&note.cbData) && !note.lpData.is_null() {
+            let text = std::slice::from_raw_parts(note.lpData as *const u8, note.cbData as usize);
+            if let Ok(page) = std::str::from_utf8(text) {
+                (*(turn as *const Turn))(Go::Page(page.into()));
+                return LRESULT(1);
+            }
+        }
+    }
     let which = match m {
         WM_XBUTTONUP => (wp.0 >> 16) & 3,
         WM_APPCOMMAND => (lp.0 >> 16) as usize & 0xfff,
@@ -74,15 +102,42 @@ unsafe extern "system" fn sides(h: HWND, m: u32, wp: WPARAM, lp: LPARAM, _: usiz
         _ => 0,
     };
     if matches!(which, 1 | 2) {
-        (*(turn as *const Turn))(which == 2);
+        (*(turn as *const Turn))(Go::Turn(which == 2));
         return LRESULT(1);
     }
     DefSubclassProc(h, m, wp, lp)
 }
 
-pub fn on_sides(hwnd: isize, turn: impl Fn(bool) + 'static) {
+pub fn on_sides(hwnd: isize, turn: impl Fn(Go) + 'static) {
     let turn: Turn = Box::new(turn);
     let _ = unsafe { SetWindowSubclass(HWND(hwnd as _), Some(sides), 1, Box::into_raw(Box::new(turn)) as usize) };
+}
+
+// What a right-click on the taskbar button offers. An empty list takes the menu away.
+pub fn menu(items: &[(String, &str)]) -> windows::core::Result<()> {
+    unsafe {
+        let _ = CoInitializeEx(None, COINIT_APARTMENTTHREADED);
+        let list: ICustomDestinationList = CoCreateInstance(&DestinationList, None, CLSCTX_INPROC_SERVER)?;
+        if items.is_empty() {
+            return list.DeleteList(PCWSTR::null());
+        }
+        let me = HSTRING::from(std::env::current_exe().unwrap_or_default().as_path());
+        let all: IObjectCollection = CoCreateInstance(&EnumerableObjectCollection, None, CLSCTX_INPROC_SERVER)?;
+        for (name, page) in items {
+            let link: IShellLinkW = CoCreateInstance(&ShellLink, None, CLSCTX_INPROC_SERVER)?;
+            link.SetPath(&me)?;
+            link.SetArguments(&HSTRING::from(format!("{} {page}", crate::GOTO)))?;
+            link.SetIconLocation(&me, 0)?;
+            let about: IPropertyStore = link.cast()?;
+            about.SetValue(&PKEY_Title, &PROPVARIANT::from(name.as_str()))?;
+            about.Commit()?;
+            all.AddObject(&link)?;
+        }
+        let mut room = 0;
+        let _gone: IObjectArray = list.BeginList(&mut room)?;
+        list.AddUserTasks(&all)?;
+        list.CommitList()
+    }
 }
 
 // Where the window is when it isn't filling the screen.
