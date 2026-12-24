@@ -55,6 +55,10 @@ fn round_when_open(ui: &App) {
             Some(hwnd) => {
                 settings::admin::belongs_to(hwnd);
                 win::round_corners(hwnd);
+                let weak = ui.as_weak();
+                win::on_sides(hwnd, move |forward| {
+                    let _ = weak.upgrade_in_event_loop(move |ui| ui.invoke_travel(forward));
+                });
             }
             None => round_when_open(&ui),
         }
@@ -126,6 +130,43 @@ fn work_on(ui: &App, job: view::Job, tell: Sender<Do>) {
     });
 }
 
+fn visit(ui: &App, id: &str) {
+    view::turn(ui, id);
+    for list in view::wanted() {
+        load(ui, list);
+    }
+    if view::shows_states() {
+        let weak = ui.as_weak();
+        std::thread::spawn(move || {
+            settings::start_thread();
+            let all = settings::states();
+            let _ = weak.upgrade_in_event_loop(move |ui| view::stated(&ui, all));
+        });
+    }
+}
+
+const WINDOW: &str = "window.json";
+
+fn place(ui: &App) {
+    let Some((at, full)) = std::fs::read(folder().join(WINDOW)).ok().and_then(|b| serde_json::from_slice::<([i32; 4], bool)>(&b).ok()) else { return };
+    let [x, y, w, h] = at;
+    if !(win::on_a_screen(x + 40, y + 32) && win::on_a_screen(x + 240, y + 32)) {
+        return;
+    }
+    ui.window().set_position(slint::PhysicalPosition::new(x, y));
+    ui.window().set_size(slint::LogicalSize::new(w.clamp(900, 10000) as f32, h.clamp(600, 10000) as f32));
+    ui.window().set_maximized(full);
+}
+
+fn remember_place(ui: &App) {
+    let window = ui.window();
+    let Some([x, y, w, h]) = handle(window).and_then(win::frame) else { return };
+    let own = |n: i32| (n as f32 / window.scale_factor()).round() as i32;
+    if let Ok(text) = serde_json::to_vec(&([x, y, own(w), own(h)], window.is_maximized())) {
+        let _ = std::fs::write(folder().join(WINDOW), text);
+    }
+}
+
 fn connect(ui: &App, tell: Sender<Do>) {
     let data = Data::get(ui);
     let (for_act, for_answer, for_news) = (tell.clone(), tell.clone(), tell.clone());
@@ -171,19 +212,9 @@ fn connect(ui: &App, tell: Sender<Do>) {
     let s = send.clone();
     data.on_open(move |link| {
         if let (Some(id), Some(ui)) = (link.strip_prefix(view::GO), weak.upgrade()) {
-            view::turn(&ui, id);
+            view::leave(id);
+            visit(&ui, id);
             s(Do::Look(id == "display"));
-            for list in view::wanted() {
-                load(&ui, list);
-            }
-            if view::shows_states() {
-                let weak = ui.as_weak();
-                std::thread::spawn(move || {
-                    settings::start_thread();
-                    let all = settings::states();
-                    let _ = weak.upgrade_in_event_loop(move |ui| view::stated(&ui, all));
-                });
-            }
             return;
         }
         if let Some(file) = link.strip_prefix(view::RUN) {
@@ -194,6 +225,13 @@ fn connect(ui: &App, tell: Sender<Do>) {
         }
         if let (false, Some(ui)) = (win::open(&link), weak.upgrade()) {
             view::say(&ui, "Windows couldn't open that page.", "");
+        }
+    });
+    let (weak, s) = (ui.as_weak(), send.clone());
+    data.on_travel(move |forward| {
+        if let (Some(ui), Some(id)) = (weak.upgrade(), view::step(forward)) {
+            visit(&ui, id);
+            s(Do::Look(id == "display"));
         }
     });
     let (weak, s) = (ui.as_weak(), send.clone());
@@ -479,10 +517,19 @@ fn run() -> Result<(), slint::PlatformError> {
         _ => {}
     }
     work::start(folder(), inbox, tell.clone(), show);
+    place(&ui);
+    let weak = ui.as_weak();
+    ui.window().on_close_requested(move || {
+        if let Some(ui) = weak.upgrade() {
+            remember_place(&ui);
+        }
+        slint::CloseRequestResponse::HideWindow
+    });
     ui.show()?;
     round_when_open(&ui);
     let _timers = (count_down(&ui), follow_signal(&ui));
     slint::run_event_loop()?;
+    remember_place(&ui);
     ui.hide()?;
     let (done, wait) = channel();
     if tell.send(Do::Stop(done)).is_ok() {

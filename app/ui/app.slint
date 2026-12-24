@@ -84,6 +84,11 @@ export component App inherits Window {
     forward-focus: keys;
 
     function clear() { find.text = ""; Data.search(""); }
+    public function travel(forward: bool) {
+        if !Data.question.open {
+            if root.seeking || root.query != "" { root.seeking = false; root.clear(); keys.focus(); } else { Data.travel(forward); }
+        }
+    }
     function go(id: string) { root.clear(); Data.open("page:" + id); }
 
     keys := FocusScope {
@@ -96,7 +101,7 @@ export component App inherits Window {
             }
             if e.modifiers.control && (e.text == "f" || e.text == "k") { root.seeking = true; return accept; }
             if e.modifiers.control && !e.modifiers.alt && e.text.to-float() >= 1 && e.text.to-float() <= 9 { root.go(Data.sides[e.text.to-float() - 1].id); return accept; }
-            if e.modifiers.alt && e.text == (Words.flip ? Key.RightArrow : Key.LeftArrow) { root.go(Data.view.up != "" ? Data.view.up : "home"); return accept; }
+            if e.modifiers.alt && (e.text == Key.LeftArrow || e.text == Key.RightArrow) { root.travel((e.text == Key.RightArrow) != Words.flip); return accept; }
             if e.text == Key.Escape && root.query != "" { root.clear(); keys.focus(); return accept; }
             reject
         }

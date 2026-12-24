@@ -46,6 +46,8 @@ struct Kept {
     sure: Option<Job>,
     picture: Option<Picture>,
     page: Option<&'static Page>,
+    trail: Vec<&'static str>,
+    ahead: Vec<&'static str>,
     query: String,
     monitor: usize,
     more: usize,
@@ -991,6 +993,27 @@ pub fn turn(ui: &App, id: &str) {
     show(ui);
 }
 
+// Remembers the page being left, unless it is the same one again.
+pub fn leave(to: &str) {
+    with(|k| {
+        let here = k.page.map_or(PAGES[0].id, |p| p.id);
+        if here != to {
+            k.trail.push(here);
+            k.ahead.clear();
+        }
+    });
+}
+
+pub fn step(forward: bool) -> Option<&'static str> {
+    with(|k| {
+        let here = k.page.map_or(PAGES[0].id, |p| p.id);
+        let (from, to) = if forward { (&mut k.ahead, &mut k.trail) } else { (&mut k.trail, &mut k.ahead) };
+        let next = from.pop()?;
+        to.push(here);
+        Some(next)
+    })
+}
+
 pub fn wanted() -> Vec<List> {
     with(|k| {
         let rows = k.page.map(|p| p.parts).unwrap_or_default().iter().flat_map(|x| x.rows);
@@ -1258,6 +1281,24 @@ mod tests {
             Hit::Row(_, Row::Win(n, ..) | Row::Run(n, ..)) => n,
             Hit::Row(..) => "",
         }
+    }
+
+    #[test]
+    fn goes_back_the_way_it_came() {
+        let turn = |id: &str| with(|k| k.page = Some(page(id)));
+        for id in ["system", "display", "display", "mouse"] {
+            leave(id);
+            turn(id);
+        }
+        let mut seen = vec![];
+        for forward in [false, false, true, false, false, false] {
+            let to = step(forward);
+            to.into_iter().for_each(turn);
+            seen.push(to.unwrap_or("-"));
+        }
+        assert_eq!(seen, ["display", "system", "display", "system", "home", "-"]);
+        leave("sound");
+        assert_eq!(step(true), None);
     }
 
     #[test]

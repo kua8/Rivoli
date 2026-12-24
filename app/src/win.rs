@@ -1,12 +1,16 @@
 use windows::core::{w, HSTRING, PCWSTR};
-use windows::Win32::Foundation::{CloseHandle, GetLastError, ERROR_ALREADY_EXISTS, HWND, HANDLE, SYSTEMTIME};
+use windows::Win32::Foundation::{CloseHandle, GetLastError, ERROR_ALREADY_EXISTS, HANDLE, HWND, LPARAM, LRESULT, POINT, SYSTEMTIME, WPARAM};
 use windows::Win32::Globalization::{GetTimeFormatEx, TIME_NOSECONDS};
 use windows::Win32::Graphics::Dwm::{DwmSetWindowAttribute, DWMWA_WINDOW_CORNER_PREFERENCE, DWMWCP_ROUND};
+use windows::Win32::Graphics::Gdi::{MonitorFromPoint, MONITOR_DEFAULTTONULL};
 use windows::Win32::System::LibraryLoader::{SetDefaultDllDirectories, LOAD_LIBRARY_SEARCH_SYSTEM32};
 use windows::Win32::System::Threading::CreateMutexW;
 use windows::Win32::System::Com::CoTaskMemFree;
-use windows::Win32::UI::Shell::{FOLDERID_UserProgramFiles, SHGetKnownFolderPath, ShellExecuteW, KF_FLAG_DEFAULT};
-use windows::Win32::UI::WindowsAndMessaging::{FindWindowW, GetForegroundWindow, MessageBoxW, SetForegroundWindow, ShowWindow, MB_ICONERROR, SW_RESTORE, SW_SHOWNORMAL};
+use windows::Win32::UI::Shell::{DefSubclassProc, FOLDERID_UserProgramFiles, SHGetKnownFolderPath, SetWindowSubclass, ShellExecuteW, KF_FLAG_DEFAULT};
+use windows::Win32::UI::WindowsAndMessaging::{
+    FindWindowW, GetForegroundWindow, GetWindowPlacement, MessageBoxW, SetForegroundWindow, ShowWindow, MB_ICONERROR, SW_RESTORE, SW_SHOWNORMAL, WINDOWPLACEMENT, WM_APPCOMMAND,
+    WM_XBUTTONDBLCLK, WM_XBUTTONDOWN, WM_XBUTTONUP,
+};
 
 pub fn lock_down_libraries() {
     let _ = unsafe { SetDefaultDllDirectories(LOAD_LIBRARY_SEARCH_SYSTEM32) };
@@ -57,6 +61,40 @@ pub fn open_page(link: &str) -> bool {
 pub fn round_corners(hwnd: isize) {
     let round = DWMWCP_ROUND;
     let _ = unsafe { DwmSetWindowAttribute(HWND(hwnd as _), DWMWA_WINDOW_CORNER_PREFERENCE, (&raw const round).cast(), size_of_val(&round) as u32) };
+}
+
+type Turn = Box<dyn Fn(bool)>;
+
+// The side buttons of a mouse, and the back and forward keys some keyboards have.
+unsafe extern "system" fn sides(h: HWND, m: u32, wp: WPARAM, lp: LPARAM, _: usize, turn: usize) -> LRESULT {
+    let which = match m {
+        WM_XBUTTONUP => (wp.0 >> 16) & 3,
+        WM_APPCOMMAND => (lp.0 >> 16) as usize & 0xfff,
+        WM_XBUTTONDOWN | WM_XBUTTONDBLCLK => return LRESULT(1),
+        _ => 0,
+    };
+    if matches!(which, 1 | 2) {
+        (*(turn as *const Turn))(which == 2);
+        return LRESULT(1);
+    }
+    DefSubclassProc(h, m, wp, lp)
+}
+
+pub fn on_sides(hwnd: isize, turn: impl Fn(bool) + 'static) {
+    let turn: Turn = Box::new(turn);
+    let _ = unsafe { SetWindowSubclass(HWND(hwnd as _), Some(sides), 1, Box::into_raw(Box::new(turn)) as usize) };
+}
+
+// Where the window is when it isn't filling the screen.
+pub fn frame(hwnd: isize) -> Option<[i32; 4]> {
+    let mut p = WINDOWPLACEMENT { length: size_of::<WINDOWPLACEMENT>() as u32, ..Default::default() };
+    unsafe { GetWindowPlacement(HWND(hwnd as _), &mut p) }.ok()?;
+    let r = p.rcNormalPosition;
+    Some([r.left, r.top, r.right - r.left, r.bottom - r.top])
+}
+
+pub fn on_a_screen(x: i32, y: i32) -> bool {
+    !unsafe { MonitorFromPoint(POINT { x, y }, MONITOR_DEFAULTTONULL) }.is_invalid()
 }
 
 pub const TOOLS: [&str; 8] = ["magnify.exe", "narrator.exe", "osk.exe", "DisplaySwitch.exe", "LiveCaptions.exe", "VoiceAccess.exe", "netplwiz.exe", "rasphone.exe"];
