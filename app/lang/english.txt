@@ -1073,6 +1073,10 @@ Pin {} to Home
 Take {} off Home
 Nothing is pinned yet
 Find a setting to pin
+All changes
+Made here
+From outside
+Nothing like that so far
 search:undo
 search:fix
 search:reset

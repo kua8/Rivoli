@@ -419,10 +419,31 @@ component Option {
     }
 }
 
+component Filter inherits Tap {
+    in property <bool> on;
+    ring: 17px;
+    height: 34px;
+    horizontal-stretch: 0;
+    accessible-item-selected: on;
+    Rectangle {
+        border-radius: 17px;
+        background: on ? (root.hover ? Theme.blue.brighter(12%) : Theme.blue) : root.pressed ? Theme.pill-hover : root.hover ? Theme.pill : Theme.tray;
+        animate background { duration: 140ms; }
+        Row { lead: 16px; trail: 16px; Text { text: root.label; color: on ? #ffffff : root.hover ? Theme.text : Theme.soft; font-size: 13.5px; vertical-alignment: center; } }
+    }
+}
+
 export component History inherits Scroller {
     pad: 32px;
     gap: 20px;
     Headline { lead: Data.days-lead; rest: Data.days-rest; }
+    if Data.any: Row {
+        height: 34px;
+        spacing: 8px;
+        alignment: start;
+        for name[i] in [Words.s("All changes"), Words.s("Made here"), Words.s("From outside")]: Filter { label: name; on: Data.only == i; clicked => { Data.show-only(i); } }
+    }
+    if Data.any && Data.days.length == 0: Text { horizontal-alignment: Words.side; text: Words.s("Nothing like that so far"); color: Theme.soft; font-size: 14px; }
     for d in Data.days: Tray {
         title: d.title;
         note: d.note;
@@ -434,7 +455,7 @@ export component History inherits Scroller {
         note: Words.s("Only on this PC, for 90 days");
         Option { title: Words.s("Keep a history"); note: Words.s("Settings, what they were, and when they changed"); on: Data.keeping; flip(on) => { Data.prefs(on, Data.levels); } }
         Option { enabled: Data.keeping; title: Words.s("Volume and brightness too"); note: Words.s("These move all day, so they're left out unless you want them"); on: Data.levels; flip(on) => { Data.prefs(Data.keeping, on); } }
-        if Data.days.length > 0: Row {
+        if Data.any: Row {
             height: 64px;
             lead: 14px;
             trail: 12px;

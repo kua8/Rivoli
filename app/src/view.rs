@@ -51,6 +51,7 @@ struct Kept {
     query: String,
     monitor: usize,
     more: usize,
+    only: i32,
     lists: HashMap<String, (Vec<SharedString>, ModelRc<SharedString>)>,
     home: Rc<VecModel<Line>>,
     groups: Vec<Rc<VecModel<Line>>>,
@@ -902,7 +903,9 @@ fn question(ask: &Option<Ask>) -> Question {
 fn days(k: &Kept, p: &Picture, today: DateTime<Local>) -> (Vec<Day>, usize) {
     let shown = AT_ONCE * (k.more + 1);
     let mut out: Vec<(String, Vec<Change>)> = vec![];
-    for e in p.entries.iter().rev().take(shown) {
+    let fits = |e: &&Entry| k.only == 0 || (k.only == 1) == (e.by == By::Rivoli);
+    let all = p.entries.iter().filter(fits).count();
+    for e in p.entries.iter().rev().filter(fits).take(shown) {
         let title = day_name(local(e.at), today);
         if out.last().is_none_or(|d| d.0 != title) {
             out.push((title, vec![]));
@@ -919,7 +922,7 @@ fn days(k: &Kept, p: &Picture, today: DateTime<Local>) -> (Vec<Day>, usize) {
             items: ModelRc::new(VecModel::from(items)),
         })
         .collect();
-    (days, p.entries.len().saturating_sub(shown))
+    (days, all.saturating_sub(shown))
 }
 
 pub fn show(ui: &App) {
@@ -969,6 +972,8 @@ pub fn show(ui: &App) {
             data.set_days(ModelRc::new(VecModel::from(list)));
         }
         data.set_older(older as i32);
+        data.set_only(k.only);
+        data.set_any(!p.entries.is_empty());
         let (lead, rest) = match p.entries.len() {
             0 => ("No changes yet,".into(), "they'll be listed here by day."),
             n if words::english() => (format!("{} so far,", count(n, "change", "changes")), "each with what it was before."),
@@ -1218,6 +1223,11 @@ pub fn search(text: &str) {
             k.picture = Some(p);
         }
     });
+}
+
+pub fn only(ui: &App, which: i32) {
+    with(|k| (k.only, k.more) = (which, 0));
+    show(ui);
 }
 
 pub fn more(ui: &App) {

@@ -72,6 +72,9 @@ export global Data {
     in property <int> today-more;
     in property <[Day]> days;
     in property <int> older;
+    // 0 every change, 1 the ones made here, 2 the rest.
+    in property <int> only;
+    in property <bool> any;
     in property <string> days-lead;
     in property <string> days-rest;
     in property <[Monitor]> monitors;
@@ -121,6 +124,7 @@ export global Data {
     callback prefs(on: bool, levels: bool);
     callback clear();
     callback more();
+    callback show-only(which: int);
     callback answer(yes: bool);
     callback dismiss();
     callback news-get();

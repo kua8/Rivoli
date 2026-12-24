@@ -307,6 +307,12 @@ fn connect(ui: &App, tell: Sender<Do>) {
     let s = send.clone();
     data.on_clear(move || s(Do::Clear));
     let weak = ui.as_weak();
+    data.on_show_only(move |which| {
+        if let Some(ui) = weak.upgrade() {
+            view::only(&ui, which);
+        }
+    });
+    let weak = ui.as_weak();
     data.on_more(move || {
         if let Some(ui) = weak.upgrade() {
             view::more(&ui);

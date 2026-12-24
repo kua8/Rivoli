@@ -424,6 +424,15 @@ fn draw_rings() {
 #[ignore = "reads this PC's settings and writes pictures"]
 fn draw_pins() {
     let (ui, mut s, full) = open();
+    s.resize(1120., 760., 1.);
+    view::turn(&ui, "history");
+    for (x, name) in [(300., "all"), (424., "here"), (530., "outside")] {
+        s.click(x, 160.);
+        s.shot(&format!("filter-{name}"));
+    }
+    view::take(&ui, Picture { entries: full.entries.iter().filter(|e| e.by == history::By::Rivoli).cloned().collect(), ..full.clone() });
+    s.shot("filter-none");
+    view::only(&ui, 0);
     s.resize(1120., 1500., 1.);
     let screen = format!("resolution|{}", full.screens[0].path);
     let pins = ["volume|", "dark", "page:mouse", "ms-settings:family-group", "run:osk.exe", &screen, "gone|"].map(String::from).to_vec();
