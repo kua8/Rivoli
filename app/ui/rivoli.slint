@@ -1,6 +1,6 @@
-import { Theme, Palette, Icon, Tap, Button, Look, Logo, Headline, Scroller, Picker, Tray, Switch, Words, Ring } from "parts.slint";
+import { Theme, Palette, Icon, Tap, Button, Look, Logo, Headline, Row, Scroller, Picker, Tray, Switch, Words, Ring } from "parts.slint";
 import { Data, Skin } from "data.slint";
-import { BackLink, Lines } from "screens.slint";
+import { BackRow, Lines } from "screens.slint";
 
 component Chip inherits Rectangle {
     in property <string> text;
@@ -8,7 +8,7 @@ component Chip inherits Rectangle {
     border-radius: 15px;
     background: #ffffff1c;
     horizontal-stretch: 0;
-    HorizontalLayout { padding-left: 14px; padding-right: 14px; Text { text: root.text; color: #ffffff; font-size: 13px; vertical-alignment: center; } }
+    Row { lead: 14px; trail: 14px; Text { horizontal-alignment: Words.side; text: root.text; color: #ffffff; font-size: 13px; vertical-alignment: center; } }
 }
 
 component Fact inherits Rectangle {
@@ -24,9 +24,25 @@ component Fact inherits Rectangle {
         padding: 20px;
         spacing: 6px;
         alignment: start;
-        Rectangle { height: 32px; Icon { x: 0px; name: root.icon; size: 24px; tint: Theme.blue; } }
-        Text { text: title; color: Theme.text; font-size: 15px; }
-        Text { text: note; color: Theme.soft; font-size: 13px; wrap: word-wrap; }
+        Rectangle { height: 32px; Icon { x: Words.x(0px, self.width, parent.width); name: root.icon; size: 24px; tint: Theme.blue; } }
+        Text { horizontal-alignment: Words.side; text: title; color: Theme.text; font-size: 15px; }
+        Text { horizontal-alignment: Words.side; text: note; color: Theme.soft; font-size: 13px; wrap: word-wrap; }
+    }
+}
+
+component ByItself inherits VerticalLayout {
+    alignment: center;
+    Switch { label: Words.s("Look for new versions by itself"); on: Data.news-auto; clicked => { Data.news-by-itself(!Data.news-auto); } }
+}
+
+component LookNow inherits VerticalLayout {
+    alignment: center;
+    Button {
+        height: 34px;
+        arrow: false;
+        enabled: !Data.news-busy;
+        label: Data.news-go != "" ? Data.news-go : Words.s("Look now");
+        clicked => { if Data.news-go != "" { Data.news-get(); } else { Data.news-look(); } }
     }
 }
 
@@ -39,12 +55,13 @@ export component AboutRivoli inherits Scroller {
         border-radius: 28px;
         background: #040406;
         clip: true;
-        Image { width: 100%; height: 100%; image-fit: cover; image-rendering: smooth; source: Data.glow; horizontal-alignment: right; }
-        Logo { x: 32px; y: 32px; size: 64px; }
-        Text { x: 32px; y: 108px; text: "Rivoli"; color: #ffffff; font-family: Words.head-font; font-size: 40px; letter-spacing: -1px; }
-        Text { x: 32px; y: 160px; text: Words.s("Windows Settings, rebuilt to be quick."); color: #a3a8b8; font-size: 15px; }
-        HorizontalLayout {
-            x: 32px;
+        Image { width: 100%; height: 100%; image-fit: cover; image-rendering: smooth; source: Data.glow; horizontal-alignment: Words.flip ? ImageHorizontalAlignment.left : ImageHorizontalAlignment.right; }
+        Logo { x: Words.x(32px, self.width, parent.width); y: 32px; size: 64px; }
+        Text { x: Words.x(32px, self.width, parent.width); y: 108px; text: "Rivoli"; color: #ffffff; font-family: Words.head-font; font-size: 40px; letter-spacing: Words.flip ? 0px : -1px; }
+        Text { x: Words.x(32px, self.width, parent.width); y: 160px; text: Words.s("Windows Settings, rebuilt to be quick."); color: #a3a8b8; font-size: 15px; }
+        Row {
+            lead: 32px;
+            trail: 32px;
             y: parent.height - 62px;
             height: 30px;
             spacing: 8px;
@@ -56,17 +73,22 @@ export component AboutRivoli inherits Scroller {
     }
     HorizontalLayout {
         spacing: 12px;
-        Fact { icon: "power"; title: Words.s("Native"); note: Words.s("Rust and Slint, with no web page inside. It opens in a blink and rests at zero."); }
-        Fact { icon: "lock"; title: Words.s("Private"); note: Words.s("No account and no telemetry. What it remembers stays on this PC."); }
-        Fact { icon: "history"; title: Words.s("Easy to undo"); note: Words.s("Settings that change are listed with what they were before."); }
+        for i in Words.flip ? [2, 1, 0] : [0, 1, 2]: Fact {
+            icon: ["power", "lock", "history"][i];
+            title: [Words.s("Native"), Words.s("Private"), Words.s("Easy to undo")][i];
+            note: [Words.s("Rust and Slint, with no web page inside. It opens in a blink and rests at zero."), Words.s("No account and no telemetry. What it remembers stays on this PC."), Words.s("Settings that change are listed with what they were before.")][i];
+        }
     }
     Tray {
         icon: "windows";
         title: Words.s("This copy");
         Lines { lines: Data.copy; }
-        HorizontalLayout {
-            padding: 12px;
-            padding-left: 14px;
+        Row {
+            height: 64px;
+            lead: 14px;
+            trail: 12px;
+            padding-top: 12px;
+            padding-bottom: 12px;
             spacing: 10px;
             alignment: start;
             Button {
@@ -89,56 +111,49 @@ export component AboutRivoli inherits Scroller {
             spacing: 18px;
             HorizontalLayout {
                 spacing: 16px;
+                if Words.flip: ByItself { }
                 VerticalLayout {
                     horizontal-stretch: 1;
                     alignment: center;
                     spacing: 3px;
-                    Text { text: Words.s("Look by itself"); color: Theme.text; font-size: 14px; }
-                    Text { text: Words.s("Asks GitHub once a day. Nothing about your settings is sent"); color: Theme.soft; font-size: 12.5px; wrap: word-wrap; }
+                    Text { horizontal-alignment: Words.side; text: Words.s("Look by itself"); color: Theme.text; font-size: 14px; }
+                    Text { horizontal-alignment: Words.side; text: Words.s("Asks GitHub once a day. Nothing about your settings is sent"); color: Theme.soft; font-size: 12.5px; wrap: word-wrap; }
                 }
-                VerticalLayout { alignment: center; Switch { label: Words.s("Look for new versions by itself"); on: Data.news-auto; clicked => { Data.news-by-itself(!Data.news-auto); } } }
+                if !Words.flip: ByItself { }
             }
             HorizontalLayout {
                 spacing: 16px;
-                VerticalLayout { horizontal-stretch: 1; alignment: center; Text { text: Data.news-note; color: Theme.text; font-size: 14px; wrap: word-wrap; } }
-                VerticalLayout {
-                    alignment: center;
-                    Button {
-                        height: 34px;
-                        arrow: false;
-                        enabled: !Data.news-busy;
-                        label: Data.news-go != "" ? Data.news-go : Words.s("Look now");
-                        clicked => { if Data.news-go != "" { Data.news-get(); } else { Data.news-look(); } }
-                    }
-                }
+                if Words.flip: LookNow { }
+                VerticalLayout { horizontal-stretch: 1; alignment: center; Text { horizontal-alignment: Words.side; text: Data.news-note; color: Theme.text; font-size: 14px; wrap: word-wrap; } }
+                if !Words.flip: LookNow { }
             }
         }
     }
     Tray { icon: "file"; title: Words.s("License and credits"); note: Words.s("Built with other people's open source work"); Lines { lines: Data.credits; } }
-    Text { text: Words.s("Made by Kua. Rivoli isn't made by or connected to Microsoft. Windows is a trademark of Microsoft."); color: Theme.soft; font-size: 12.5px; wrap: word-wrap; }
+    Text { horizontal-alignment: Words.side; text: Words.s("Made by Kua. Rivoli isn't made by or connected to Microsoft. Windows is a trademark of Microsoft."); color: Theme.soft; font-size: 12.5px; wrap: word-wrap; }
 }
 
 component Sketch inherits Rectangle {
     in property <Palette> c;
     background: c.bg;
     clip: true;
-    Rectangle { x: 10px; y: 12px; width: 26px; height: 9px; border-radius: 4.5px; background: c.pill-hover; }
-    Rectangle { x: 10px; y: 27px; width: 20px; height: 5px; border-radius: 2.5px; background: c.soft; }
-    Rectangle { x: 10px; y: 38px; width: 24px; height: 5px; border-radius: 2.5px; background: c.soft; }
-    Rectangle { x: 10px; y: 49px; width: 18px; height: 5px; border-radius: 2.5px; background: c.soft; }
+    Rectangle { x: Words.x(10px, self.width, parent.width); y: 12px; width: 26px; height: 9px; border-radius: 4.5px; background: c.pill-hover; }
+    Rectangle { x: Words.x(10px, self.width, parent.width); y: 27px; width: 20px; height: 5px; border-radius: 2.5px; background: c.soft; }
+    Rectangle { x: Words.x(10px, self.width, parent.width); y: 38px; width: 24px; height: 5px; border-radius: 2.5px; background: c.soft; }
+    Rectangle { x: Words.x(10px, self.width, parent.width); y: 49px; width: 18px; height: 5px; border-radius: 2.5px; background: c.soft; }
     Rectangle {
-        x: 46px;
+        x: Words.x(46px, self.width, parent.width);
         y: 12px;
         width: parent.width;
         height: parent.height;
         border-radius: 12px;
         background: c.tray;
-        Rectangle { x: 10px; y: 10px; width: 44px; height: 7px; border-radius: 3.5px; background: c.text; }
-        Rectangle { x: 4px; y: 26px; width: parent.width - 8px; height: parent.height; border-radius: 9px; background: c.card; }
-        Rectangle { x: 14px; y: 38px; width: 34px; height: 5px; border-radius: 2.5px; background: c.soft; }
-        Rectangle { x: min(62px, root.width - 46px - 30px); y: 34px; width: 22px; height: 13px; border-radius: 6.5px; background: c.blue; Rectangle { x: 11px; y: 2px; width: 9px; height: 9px; border-radius: 4.5px; background: #ffffff; } }
-        Rectangle { x: 14px; y: 56px; width: min(70px, root.width - 68px); height: 5px; border-radius: 2.5px; background: c.pill-hover; }
-        Rectangle { x: 14px; y: 56px; width: 40px; height: 5px; border-radius: 2.5px; background: c.blue; }
+        Rectangle { x: Words.x(10px, self.width, parent.width); y: 10px; width: 44px; height: 7px; border-radius: 3.5px; background: c.text; }
+        Rectangle { x: Words.x(4px, self.width, parent.width); y: 26px; width: parent.width - 8px; height: parent.height; border-radius: 9px; background: c.card; }
+        Rectangle { x: Words.x(14px, self.width, parent.width); y: 38px; width: 34px; height: 5px; border-radius: 2.5px; background: c.soft; }
+        Rectangle { x: Words.x(min(62px, root.width - 46px - 30px), self.width, parent.width); y: 34px; width: 22px; height: 13px; border-radius: 6.5px; background: c.blue; Rectangle { x: Words.x(11px, self.width, parent.width); y: 2px; width: 9px; height: 9px; border-radius: 4.5px; background: #ffffff; } }
+        Rectangle { x: Words.x(14px, self.width, parent.width); y: 56px; width: min(70px, root.width - 68px); height: 5px; border-radius: 2.5px; background: c.pill-hover; }
+        Rectangle { x: Words.x(14px, self.width, parent.width); y: 56px; width: 40px; height: 5px; border-radius: 2.5px; background: c.blue; }
     }
 }
 
@@ -161,8 +176,8 @@ component SkinCard inherits Tap {
             border-radius: 19px;
             background: root.hover ? Theme.lift : Theme.card;
             Sketch { x: 5px; y: 5px; width: parent.width - 10px; height: 96px; border-radius: 15px; c: Theme.dark ? skin.night : skin.day; }
-            Text { x: 14px; y: 109px; width: parent.width - (on ? 48px : 24px); text: skin.name; color: Theme.text; font-size: 13.5px; overflow: elide; }
-            if on: Icon { x: parent.width - 30px; y: 109px; name: "check"; size: 17px; tint: Theme.blue; }
+            Text { horizontal-alignment: Words.side; x: Words.x(14px, self.width, parent.width); y: 109px; width: parent.width - (on ? 48px : 24px); text: skin.name; color: Theme.text; font-size: 13.5px; overflow: elide; }
+            if on: Icon { x: Words.flip ? 13px : parent.width - 30px; y: 109px; name: "check"; size: 17px; tint: Theme.blue; }
         }
         if on: Ring { round: 22px; thick: 3px; }
     }
@@ -171,13 +186,13 @@ component SkinCard inherits Tap {
 export component Skins inherits Scroller {
     pad: 32px;
     gap: 20px;
-    HorizontalLayout { alignment: start; BackLink { label: Data.view.up-name; clicked => { Data.open("page:" + Data.view.up); } } }
+    BackRow { }
     Headline { lead: Data.view.lead; rest: Data.view.rest; }
     area := Rectangle {
         property <length> one: (self.width - 36px) / 4;
         height: 308px;
         for s[i] in Data.skins: SkinCard {
-            x: mod(i, 4) * (area.one + 12px);
+            x: Words.x(mod(i, 4) * (area.one + 12px), self.width, parent.width);
             y: floor(i / 4) * 160px;
             width: area.one;
             skin: s;
@@ -186,13 +201,13 @@ export component Skins inherits Scroller {
         }
     }
     Tray {
-        HorizontalLayout {
+        Row {
             height: 64px;
-            padding-left: 14px;
-            padding-right: 14px;
+            lead: 14px;
+            trail: 14px;
             spacing: 14px;
             VerticalLayout { alignment: center; Icon { name: "night"; size: 20px; } }
-            Text { text: Words.s("Light or dark"); color: Theme.text; font-size: 14px; vertical-alignment: center; horizontal-stretch: 1; }
+            Text { horizontal-alignment: Words.side; text: Words.s("Light or dark"); color: Theme.text; font-size: 14px; vertical-alignment: center; horizontal-stretch: 1; }
             VerticalLayout {
                 alignment: center;
                 Picker {
@@ -205,13 +220,13 @@ export component Skins inherits Scroller {
                 }
             }
         }
-        HorizontalLayout {
+        Row {
             height: 64px;
-            padding-left: 14px;
-            padding-right: 14px;
+            lead: 14px;
+            trail: 14px;
             spacing: 14px;
             VerticalLayout { alignment: center; Icon { name: "globe"; size: 20px; } }
-            Text { text: Words.s("Language of Rivoli"); color: Theme.text; font-size: 14px; vertical-alignment: center; horizontal-stretch: 1; }
+            Text { horizontal-alignment: Words.side; text: Words.s("Language of Rivoli"); color: Theme.text; font-size: 14px; vertical-alignment: center; horizontal-stretch: 1; }
             VerticalLayout {
                 alignment: center;
                 Picker {
@@ -230,7 +245,7 @@ export component Skins inherits Scroller {
 export component License inherits Scroller {
     pad: 32px;
     gap: 12px;
-    HorizontalLayout { alignment: start; BackLink { label: Data.view.up-name; clicked => { Data.open("page:" + Data.view.up); } } }
+    BackRow { }
     Headline { lead: Data.view.lead; rest: Data.view.rest; }
-    for p in Data.license: Text { text: p; color: Theme.soft; font-size: 13px; wrap: word-wrap; }
+    for p in Data.license: Text { horizontal-alignment: Words.side; text: p; color: Theme.soft; font-size: 13px; wrap: word-wrap; }
 }

@@ -224,59 +224,79 @@ const LIST: f32 = 1310.;
 #[test]
 #[ignore = "reads this PC's settings and writes pictures"]
 fn draw_every_screen() {
-    let (ui, mut s, full) = open();
+    every_screen(&[("", 1120., 760., 1.)]);
+}
+
+#[test]
+#[ignore = "reads this PC's settings and writes pictures"]
+fn draw_small_screens() {
+    every_screen(&[("-small", 900., 600., 1.), ("-150", 900., 600., 1.5)]);
+}
+
+#[test]
+#[ignore = "reads this PC's settings and writes pictures"]
+fn draw_sharp_screens() {
+    every_screen(&[("-200", 900., 600., 2.)]);
+}
+
+fn fill(ui: &App, scale: f32) {
+    for page in [
+        "network",
+        "installed",
+        "devices",
+        "storage",
+        "update",
+        "fonts",
+        "keyboards",
+        "features",
+        "about",
+        "time",
+        "startup",
+        "captions",
+        "languages",
+        "sound",
+        "touchpad",
+        "pen",
+        "cameras",
+        "cards",
+        "themes",
+        "accounts",
+        "apps",
+    ] {
+        view::turn(ui, page);
+        for list in view::wanted() {
+            view::got(ui, list, settings::things::load(list));
+        }
+    }
+    view::stated(ui, settings::states());
+    for page in pages::PAGES.iter().map(|p| p.id) {
+        view::turn(ui, page);
+    }
+    let (keys, t) = (view::wanted_faces(), std::time::Instant::now());
+    let n = keys.len();
+    let mut none = vec![];
+    let mut found = vec![];
+    for key in keys {
+        match settings::faces::find(&key, (32. * scale) as u32) {
+            Some(f) => found.push((key, f)),
+            None => none.push(key),
+        }
+    }
+    println!("{n} icons in {:?}, none for {none:#?}", t.elapsed());
+    view::faced(ui, found);
+}
+
+fn every_screen(sizes: &[(&str, f32, f32, f32)]) {
+    let (ui, mut s, _) = open();
     let theme = Theme::get(&ui);
-    for (tag, w, h, scale) in [("", 1120., 760., 1.), ("-small", 900., 600., 1.), ("-150", 900., 600., 1.5), ("-200", 900., 600., 2.)] {
+    for &(tag, w, h, scale) in sizes {
         s.resize(w, h, scale);
         for dark in [true, false] {
             theme.set_dark(dark);
             let tag = format!("{}{tag}", if dark { "dark" } else { "light" });
             let some = ["home", "display", "history", "system", "sound", "mouse", "personalization", "network", "devices", "installed", "rivoli", "skin", "themes"];
             let all: Vec<&str> = pages::PAGES.iter().map(|p| p.id).collect();
-            for page in [
-                "network",
-                "installed",
-                "devices",
-                "storage",
-                "update",
-                "fonts",
-                "keyboards",
-                "features",
-                "about",
-                "time",
-                "startup",
-                "captions",
-                "languages",
-                "sound",
-                "touchpad",
-                "pen",
-                "cameras",
-                "cards",
-                "themes",
-                "accounts",
-                "apps",
-            ] {
-                view::turn(&ui, page);
-                for list in view::wanted() {
-                    view::got(&ui, list, settings::things::load(list));
-                }
-            }
-            view::stated(&ui, settings::states());
-            for page in &all {
-                view::turn(&ui, page);
-            }
-            let (keys, t) = (view::wanted_faces(), std::time::Instant::now());
-            let n = keys.len();
-            let mut none = vec![];
-            let mut found = vec![];
-            for key in keys {
-                match settings::faces::find(&key, (32. * scale) as u32) {
-                    Some(f) => found.push((key, f)),
-                    None => none.push(key),
-                }
-            }
-            println!("{n} icons in {:?}, none for {none:#?}", t.elapsed());
-            view::faced(&ui, found);
+            fill(&ui, scale);
             for page in if w > 1000. { all } else { some.to_vec() } {
                 view::turn(&ui, page);
                 s.shot(&format!("{page}-{tag}"));
@@ -284,6 +304,13 @@ fn draw_every_screen() {
             }
         }
     }
+}
+
+#[test]
+#[ignore = "reads this PC's settings and writes pictures"]
+fn draw_looks_and_lists() {
+    let (ui, mut s, full) = open();
+    let theme = Theme::get(&ui);
     s.resize(1120., 760., 1.);
     for look in 0..8 {
         view::take(&ui, Picture { prefs: Prefs { look, ..full.prefs }, ..full.clone() });
@@ -297,6 +324,7 @@ fn draw_every_screen() {
     }
     view::take(&ui, full.clone());
     theme.set_dark(true);
+    fill(&ui, 1.);
     s.resize(1120., 1500., 1.);
     for page in ["installed", "startup", "notifications", "permissions", "sound", "display", "display", "languages", "rivoli", "accounts", "apps", "privacy", "access", "network"] {
         view::turn(&ui, page);
@@ -367,6 +395,12 @@ fn draw_languages() {
                 s.shot(&format!("{tag}-{tag2}-{page}"));
             }
         }
+        s.resize(1120., 760., 1.);
+        view::turn(&ui, "sound");
+        s.settle();
+        s.click(if crate::lines::flips(tag) { 180. } else { 940. }, 283.);
+        s.shot(&format!("{tag}-list"));
+        s.keys("\u{1b}");
         words::MISSING.with_borrow_mut(|m| {
             println!("{tag} has no words for {m:#?}");
             m.clear();

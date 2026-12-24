@@ -1,7 +1,7 @@
 import "../assets/PMText.ttf";
 import "../assets/PMTextBold.ttf";
 import "../assets/PMDisplay.ttf";
-import { Palette, Theme, Icon, Arrow, Tap, Button, Look, Scroller, Light, Logo, Ring, Words } from "parts.slint";
+import { Palette, Theme, Icon, Arrow, Tap, Button, Look, Row, Scroller, Light, Logo, Ring, Words } from "parts.slint";
 import { Data, Line, Form, Change, Day, Monitor, Question, Group, Side, View, Skin } from "data.slint";
 import { Home, Page, History, Found, Seek } from "screens.slint";
 import { AboutRivoli, Skins, License } from "rivoli.slint";
@@ -20,12 +20,12 @@ component SideItem inherits Tap {
         border-radius: 14px;
         background: root.pressed ? Theme.pill-hover : on ? (root.hover ? Theme.pill : Theme.tray) : root.hover ? Theme.tray.with-alpha(0.6) : Theme.tray.with-alpha(0);
         animate background { duration: 140ms; }
-        HorizontalLayout {
-            padding-left: 12px;
-            padding-right: 10px;
+        Row {
+            lead: 12px;
+            trail: 10px;
             spacing: 12px;
             VerticalLayout { alignment: center; Icon { name: root.icon; size: 18px; tint: on ? Theme.blue : ink; } }
-            Text { text: root.label; color: ink; font-size: max(11.5px, 13.5px * min(1, (root.width - 54px) / max(1px, full.preferred-width))); vertical-alignment: center; overflow: elide; horizontal-stretch: 1; min-width: 0px; }
+            Text { horizontal-alignment: Words.side; text: root.label; color: ink; font-size: max(11.5px, 13.5px * min(1, (root.width - 54px) / max(1px, full.preferred-width))); vertical-alignment: center; overflow: elide; horizontal-stretch: 1; min-width: 0px; }
         }
     }
 }
@@ -36,6 +36,29 @@ component Clear inherits Tap {
     height: 26px;
     ring: 13px;
     Rectangle { border-radius: 13px; background: root.pressed ? Theme.pill-hover : root.hover ? Theme.pill : Theme.pill.with-alpha(0); Icon { name: "cross"; size: 15px; tint: root.hover ? Theme.text : Theme.soft; } }
+}
+
+component NewsButtons inherits VerticalLayout {
+    horizontal-stretch: 0;
+    alignment: center;
+    if !Data.news-busy: Row {
+        height: 32px;
+        spacing: 10px;
+        Button { height: 32px; label: Words.s("What's new"); clicked => { Data.news-page(); } }
+        if Data.news-go != "": Button { height: 32px; arrow: false; look: Look.solid; label: Data.news-go; clicked => { Data.news-get(); } }
+        VerticalLayout { alignment: center; Clear { label: Words.s("Later"); clicked => { Data.news-later(); } } }
+    }
+}
+
+component NoticeButtons inherits VerticalLayout {
+    horizontal-stretch: 0;
+    alignment: center;
+    Row {
+        height: 32px;
+        spacing: 14px;
+        if Data.notice-link != "": Button { height: 32px; label: Words.s("Open in Windows"); clicked => { Data.open(Data.notice-link); } }
+        VerticalLayout { alignment: center; Clear { label: Words.s("Dismiss"); clicked => { Data.dismiss(); } } }
+    }
 }
 
 export component App inherits Window {
@@ -73,7 +96,7 @@ export component App inherits Window {
             }
             if e.modifiers.control && (e.text == "f" || e.text == "k") { root.seeking = true; return accept; }
             if e.modifiers.control && !e.modifiers.alt && e.text.to-float() >= 1 && e.text.to-float() <= 9 { root.go(Data.sides[e.text.to-float() - 1].id); return accept; }
-            if e.modifiers.alt && e.text == Key.LeftArrow { root.go(Data.view.up != "" ? Data.view.up : "home"); return accept; }
+            if e.modifiers.alt && e.text == (Words.flip ? Key.RightArrow : Key.LeftArrow) { root.go(Data.view.up != "" ? Data.view.up : "home"); return accept; }
             if e.text == Key.Escape && root.query != "" { root.clear(); keys.focus(); return accept; }
             reject
         }
@@ -85,25 +108,26 @@ export component App inherits Window {
             Rectangle {
                 height: 64px;
                 WindowMoveArea { TouchArea { double-clicked => { root.zoom(); } } }
-                Logo { x: 24px; }
-                Text { x: 58px; text: "rivoli"; color: Theme.text; font-size: 15px; }
+                Logo { x: Words.x(24px, self.width, parent.width); }
+                Text { horizontal-alignment: Words.side; x: Words.x(58px, self.width, parent.width); text: "rivoli"; color: Theme.text; font-size: 15px; }
                 Rectangle {
-                    x: max(248px, (parent.width - self.width) / 2);
+                    x: Words.x(max(248px, (parent.width - self.width) / 2), self.width, parent.width);
                     width: min(parent.width - 380px, 460px);
                     height: 38px;
                     border-radius: 19px;
                     background: find.has-focus ? Theme.bg : hit.has-hover ? Theme.pill : Theme.tray;
                     if find.has-focus: Ring { round: 19px; }
                     hit := TouchArea { mouse-cursor: text; clicked => { find.focus(); } }
-                    HorizontalLayout {
-                        padding-left: 14px;
-                        padding-right: 6px;
+                    Row {
+                        lead: 14px;
+                        trail: 6px;
                         spacing: 10px;
                         VerticalLayout { alignment: center; Icon { name: "search"; size: 16px; tint: Theme.soft; } }
                         Rectangle {
                             horizontal-stretch: 1;
                             clip: true;
                                 find := TextInput {
+                                    horizontal-alignment: Words.side;
                                     width: 100%;
                                     height: 100%;
                                     color: Theme.text;
@@ -116,32 +140,37 @@ export component App inherits Window {
                                     accessible-label: Words.s("Search settings");
                                     edited => { Data.search(self.text); }
                                 }
-                                if root.query == "": Text { x: 0px; height: 100%; text: Words.s("Find a setting"); color: Theme.soft; font-size: 13.5px; vertical-alignment: center; }
+                                if root.query == "": Text { x: Words.x(0px, self.width, parent.width); height: 100%; text: Words.s("Find a setting"); color: Theme.soft; font-size: 13.5px; vertical-alignment: center; }
                         }
                         if root.query == "": VerticalLayout {
                             alignment: center;
-                            padding-right: 8px;
-                            Text { text: Words.s("Ctrl F"); color: Theme.soft; font-size: 12px; }
+                            padding-left: Words.flip ? 8px : 0px;
+                            padding-right: Words.flip ? 0px : 8px;
+                            Text { horizontal-alignment: Words.side; text: Words.s("Ctrl F"); color: Theme.soft; font-size: 12px; }
                         }
                         if root.query != "": VerticalLayout { alignment: center; Clear { clicked => { root.clear(); keys.focus(); } } }
                     }
                 }
                 lights := Rectangle {
-                    x: parent.width - self.width - 18px;
+                    x: Words.x(parent.width - self.width - 18px, self.width, parent.width);
                     width: 66px;
                     height: 28px;
                     property <bool> show: a.hover || b.hover || c.hover;
-                    a := Light { x: 0px; label: Words.s("Minimize"); tint: #febc2e; show: lights.show; mark: "M0.6 3L5.4 3"; clicked => { root.minimize(); } }
+                    a := Light { x: Words.flip ? 44px : 0px; label: Words.s("Minimize"); tint: #febc2e; show: lights.show; mark: "M0.6 3L5.4 3"; clicked => { root.minimize(); } }
                     b := Light { x: 22px; label: Words.s("Maximize"); tint: #28c840; show: lights.show; mark: "M3 0.6L3 5.4M0.6 3L5.4 3"; clicked => { root.zoom(); } }
-                    c := Light { x: 44px; label: Words.s("Close"); tint: #ff5f57; show: lights.show; mark: "M1 1L5 5M5 1L1 5"; clicked => { root.quit(); } }
+                    c := Light { x: Words.flip ? 0px : 44px; label: Words.s("Close"); tint: #ff5f57; show: lights.show; mark: "M1 1L5 5M5 1L1 5"; clicked => { root.quit(); } }
                 }
                 Rectangle { y: parent.height - 1px; height: 1px; background: Theme.rim; }
             }
-            HorizontalLayout {
+            Rectangle {
                 vertical-stretch: 1;
-                VerticalLayout {
+                side := VerticalLayout {
+                    x: Words.x(0px, self.width, parent.width);
+                    y: 0px;
+                    height: 100%;
                     width: Words.wide ? 252px : 232px;
-                    padding-left: 12px;
+                    padding-left: Words.flip ? 0px : 12px;
+                    padding-right: Words.flip ? 12px : 0px;
                     padding-top: 12px;
                     padding-bottom: 12px;
                     spacing: 8px;
@@ -153,7 +182,10 @@ export component App inherits Window {
                     }
                 }
                 VerticalLayout {
-                    horizontal-stretch: 1;
+                    x: Words.flip ? 0px : side.width;
+                    y: 0px;
+                    width: parent.width - side.width;
+                    height: 100%;
                     if Data.news != "": VerticalLayout {
                         padding: 14px;
                         padding-bottom: 0px;
@@ -162,13 +194,12 @@ export component App inherits Window {
                             background: Theme.blue-wash;
                             HorizontalLayout {
                                 padding: 10px;
-                                padding-left: 20px;
-                                padding-right: 12px;
+                                padding-left: Words.flip ? 12px : 20px;
+                                padding-right: Words.flip ? 20px : 12px;
                                 spacing: 10px;
-                                Text { text: Data.news; color: Theme.text; font-size: 13.5px; wrap: word-wrap; horizontal-stretch: 1; vertical-alignment: center; }
-                                if !Data.news-busy: VerticalLayout { alignment: center; Button { height: 32px; label: Words.s("What's new"); clicked => { Data.news-page(); } } }
-                                if !Data.news-busy && Data.news-go != "": VerticalLayout { alignment: center; Button { height: 32px; arrow: false; look: Look.solid; label: Data.news-go; clicked => { Data.news-get(); } } }
-                                if !Data.news-busy: VerticalLayout { alignment: center; Clear { label: Words.s("Later"); clicked => { Data.news-later(); } } }
+                                if Words.flip: NewsButtons { }
+                                Text { horizontal-alignment: Words.side; text: Data.news; color: Theme.text; font-size: 13.5px; wrap: word-wrap; horizontal-stretch: 1; vertical-alignment: center; }
+                                if !Words.flip: NewsButtons { }
                             }
                         }
                     }
@@ -180,12 +211,12 @@ export component App inherits Window {
                             background: Theme.blue-wash;
                             HorizontalLayout {
                                 padding: 10px;
-                                padding-left: 20px;
-                                padding-right: 12px;
+                                padding-left: Words.flip ? 12px : 20px;
+                                padding-right: Words.flip ? 20px : 12px;
                                 spacing: 14px;
-                                Text { text: Data.notice; color: Theme.text; font-size: 13.5px; wrap: word-wrap; horizontal-stretch: 1; vertical-alignment: center; }
-                                if Data.notice-link != "": VerticalLayout { alignment: center; Button { height: 32px; label: Words.s("Open in Windows"); clicked => { Data.open(Data.notice-link); } } }
-                                VerticalLayout { alignment: center; Clear { label: Words.s("Dismiss"); clicked => { Data.dismiss(); } } }
+                                if Words.flip: NoticeButtons { }
+                                Text { horizontal-alignment: Words.side; text: Data.notice; color: Theme.text; font-size: 13.5px; wrap: word-wrap; horizontal-stretch: 1; vertical-alignment: center; }
+                                if !Words.flip: NoticeButtons { }
                             }
                         }
                     }
@@ -228,12 +259,12 @@ export component App inherits Window {
                 box := VerticalLayout {
                     padding: 30px;
                     spacing: 8px;
-                    Text { text: Data.question.title; color: Theme.text; font-family: Words.head-font; font-size: 24px; letter-spacing: -0.5px; wrap: word-wrap; }
-                    Text { text: Data.question.note; color: Theme.soft; font-size: 14px; wrap: word-wrap; }
+                    Text { horizontal-alignment: Words.side; text: Data.question.title; color: Theme.text; font-family: Words.head-font; font-size: 24px; letter-spacing: Words.flip ? 0px : -0.5px; wrap: word-wrap; }
+                    Text { horizontal-alignment: Words.side; text: Data.question.note; color: Theme.soft; font-size: 14px; wrap: word-wrap; }
                     if Data.question.seconds >= 0: Rectangle {
                         height: 40px;
                         for i in 30: Rectangle {
-                            x: i * 12.2px;
+                            x: Words.x(i * 12.2px, self.width, parent.width);
                             width: 3px;
                             height: 18px;
                             border-radius: 1.5px;
@@ -246,6 +277,7 @@ export component App inherits Window {
                         background: Theme.card;
                         Ring { round: 22px; }
                         secret := TextInput {
+                            horizontal-alignment: Words.side;
                             x: 18px;
                             width: parent.width - 36px;
                             height: 100%;
@@ -261,10 +293,11 @@ export component App inherits Window {
                             accepted => { Data.answer(true); }
                             init => { self.focus(); }
                         }
-                        if Data.secret == "": Text { x: 18px; height: 100%; text: Data.question.hint; color: Theme.soft; font-size: 14px; vertical-alignment: center; }
+                        if Data.secret == "": Text { x: Words.x(18px, self.width, parent.width); height: 100%; text: Data.question.hint; color: Theme.soft; font-size: 14px; vertical-alignment: center; }
                     }
                     if Data.question.seconds < 0: Rectangle { height: 10px; }
-                    HorizontalLayout {
+                    Row {
+                        height: 40px;
                         alignment: start;
                         spacing: 10px;
                         Button { look: Look.solid; arrow: false; label: Data.question.yes; clicked => { Data.answer(true); } }

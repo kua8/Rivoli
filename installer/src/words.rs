@@ -9,7 +9,7 @@ const ENGLISH: &str = include_str!("../lang/english.txt");
 macro_rules! languages {
     ($($tag:literal)*) => { &[("en", ENGLISH), $(($tag, include_str!(concat!("../lang/", $tag, ".txt")))),*] };
 }
-pub const LANGUAGES: &[(&str, &str)] = languages!("de" "fr" "es" "it" "pt-BR" "ru" "pl" "tr" "nl" "uk" "ja" "ko" "zh-Hans");
+pub const LANGUAGES: &[(&str, &str)] = languages!("de" "fr" "es" "it" "pt-BR" "ru" "pl" "tr" "nl" "uk" "ja" "ko" "zh-Hans" "ar" "he");
 
 thread_local!(static BOOK: RefCell<(&'static str, HashMap<&'static str, &'static str>)> = RefCell::new(("en", HashMap::new())));
 
@@ -34,6 +34,12 @@ pub fn speak(ui: &Setup, tag: &str) {
         words.set_head_font(font.into());
     }
     words.set_tight(lines::tight(tag));
+    words.set_flip(lines::flips(tag));
+    if let Some(mut beam) = ui.get_beam().to_rgba8().filter(|_| lines::flips(tag)) {
+        let width = beam.width() as usize;
+        beam.make_mut_slice().chunks_mut(width).for_each(<[_]>::reverse);
+        ui.set_beam(slint::Image::from_rgba8(beam));
+    }
     words.set_turn(words.get_turn() + 1);
 }
 
@@ -42,7 +48,8 @@ pub fn now() -> &'static str {
 }
 
 pub fn tr(text: &str) -> String {
-    BOOK.with_borrow(|b| b.1.get(text).copied().unwrap_or(text).into())
+    let own: String = BOOK.with_borrow(|b| b.1.get(text).copied().unwrap_or(text).into());
+    if lines::flips(now()) { lines::marked(own) } else { own }
 }
 
 pub fn fill(text: &str, with: &[&str]) -> String {

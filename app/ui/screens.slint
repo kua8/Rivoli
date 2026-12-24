@@ -1,4 +1,4 @@
-import { Theme, Icon, Arrow, Tap, Button, Look, Headline, Scroller, Switch, Slider, Picker, Tray, Ring, Words } from "parts.slint";
+import { Theme, Icon, Arrow, Tap, Button, Look, Headline, Row, Scroller, Switch, Slider, Picker, Tray, Ring, Words } from "parts.slint";
 import { Data, Line, Form, Change, Day, Group, View } from "data.slint";
 
 component Mark {
@@ -24,11 +24,11 @@ component OpenLink inherits Tap {
         border-radius: 17px;
         background: root.pressed ? Theme.pill-hover : root.hover ? Theme.pill : Theme.pill.with-alpha(0);
         animate background { duration: 140ms; }
-        HorizontalLayout {
-            padding-left: 14px;
-            padding-right: 12px;
+        Row {
+            lead: 14px;
+            trail: 12px;
             spacing: 8px;
-            Text { text: root.label; color: root.hover ? Theme.text : Theme.soft; font-size: 13.5px; vertical-alignment: center; }
+            Text { horizontal-alignment: Words.side; text: root.label; color: root.hover ? Theme.text : Theme.soft; font-size: 13.5px; vertical-alignment: center; }
             VerticalLayout { alignment: center; Arrow { out: true; tint: root.hover ? Theme.text : Theme.soft; nudge: root.hover; } }
         }
     }
@@ -43,10 +43,10 @@ component Small inherits Tap {
         border-radius: 15px;
         background: root.pressed ? Theme.blue.darker(15%) : root.hover ? Theme.blue : Theme.pill;
         animate background { duration: 140ms; }
-        HorizontalLayout {
-            padding-left: 15px;
-            padding-right: 15px;
-            Text { text: root.label; color: root.hover ? #ffffff : Theme.text; font-size: 13px; vertical-alignment: center; }
+        Row {
+            lead: 15px;
+            trail: 15px;
+            Text { horizontal-alignment: Words.side; text: root.label; color: root.hover ? #ffffff : Theme.text; font-size: 13px; vertical-alignment: center; }
         }
     }
 }
@@ -94,9 +94,9 @@ component Setting {
             animate background { duration: 140ms; }
         }
     }
-    HorizontalLayout {
-        padding-left: 12px;
-        padding-right: 14px;
+    Row {
+        lead: 12px;
+        trail: 14px;
         spacing: 14px;
         VerticalLayout { alignment: center; Mark { icon: line.icon; face: line.face; lit: line.form == Form.switch && line.on; } }
         VerticalLayout {
@@ -104,14 +104,14 @@ component Setting {
             spacing: 2px;
             horizontal-stretch: 1;
             min-width: 0px;
-            Text { text: line.name; color: Theme.text; font-size: 14px; overflow: elide; min-width: 0px; }
-            if line.note != "": Text { text: line.note; color: Theme.soft; font-size: 12.5px; overflow: elide; min-width: 0px; }
+            Text { horizontal-alignment: Words.side; text: line.name; color: Theme.text; font-size: 14px; overflow: elide; min-width: 0px; }
+            if line.note != "": Text { horizontal-alignment: Words.side; text: line.note; color: Theme.soft; font-size: 12.5px; overflow: elide; min-width: 0px; }
         }
         VerticalLayout {
             alignment: center;
             horizontal-stretch: 0;
             if line.form == Form.switch: Switch { label: line.name; on: line.on; clicked => { Data.flip(line.key, !line.on); } }
-            if line.form == Form.slider: HorizontalLayout {
+            if line.form == Form.slider: Row {
                 spacing: 12px;
                 bar := Slider {
                     width: 208px;
@@ -128,7 +128,7 @@ component Setting {
                     text: bar.shown == line.at ? line.text : round(bar.shown) + line.unit;
                     color: Theme.text;
                     font-size: 13.5px;
-                    horizontal-alignment: right;
+                    horizontal-alignment: Words.far;
                     vertical-alignment: center;
                     overflow: elide;
                 }
@@ -141,19 +141,19 @@ component Setting {
                 pick: line.pick;
                 choose(i) => { Data.choose(line.key, i); }
             }
-            if line.form == Form.tint: HorizontalLayout {
+            if line.form == Form.tint: Row {
                 spacing: 2px;
                 for t[i] in Data.tints: Dot { label: Data.tint-names[i]; tint: t; on: i == line.pick; clicked => { Data.choose(line.key, i); } }
             }
-            if line.form == Form.button: HorizontalLayout {
+            if line.form == Form.button: Row {
                 spacing: 8px;
                 if line.also != "": Small { label: line.also; enabled: !line.on; clicked => { Data.act(line.key, true); } }
                 Small { label: line.act; enabled: !line.on; clicked => { Data.act(line.key, false); } }
             }
-            if line.form == Form.info: Text { text: line.text; color: Theme.soft; font-size: 13.5px; horizontal-alignment: right; }
-            if leads: HorizontalLayout {
+            if line.form == Form.info: Text { text: line.text; color: Theme.soft; font-size: 13.5px; horizontal-alignment: Words.far; }
+            if leads: Row {
                 spacing: 9px;
-                if line.form == Form.open: Text { text: "Windows"; color: Theme.soft; font-size: 12.5px; vertical-alignment: center; }
+                if line.form == Form.open: Text { horizontal-alignment: Words.side; text: "Windows"; color: Theme.soft; font-size: 12.5px; vertical-alignment: center; }
                 VerticalLayout { alignment: center; Arrow { out: line.form == Form.open; tint: hot ? Theme.text : Theme.soft; nudge: hot; } }
             }
         }
@@ -168,7 +168,7 @@ component UndoButton inherits Tap {
         border-radius: 15px;
         background: root.pressed ? Theme.blue.darker(15%) : root.hover ? Theme.blue : Theme.pill;
         animate background { duration: 140ms; }
-        word := Text { text: Words.s("Undo"); color: root.hover ? #ffffff : Theme.text; font-size: 13px; }
+        word := Text { horizontal-alignment: Words.side; text: Words.s("Undo"); color: root.hover ? #ffffff : Theme.text; font-size: 13px; }
     }
 }
 
@@ -180,15 +180,15 @@ component ChangeRow {
     undo-word := Text { visible: false; text: Words.s("Undo"); font-size: 13px; }
     undone-word := Text { visible: false; text: Words.s("Put back"); font-size: 12.5px; }
     Rectangle {
-        x: 31px;
+        x: Words.x(31px, self.width, parent.width);
         y: first ? 33px : 0px;
         width: 2px;
         height: (last ? 33px : 66px) - self.y;
         background: Theme.lift;
     }
-    HorizontalLayout {
-        padding-left: 12px;
-        padding-right: 14px;
+    Row {
+        lead: 12px;
+        trail: 14px;
         spacing: 14px;
         VerticalLayout { alignment: center; Mark { icon: item.icon; face: item.face; } }
         VerticalLayout {
@@ -196,30 +196,30 @@ component ChangeRow {
             spacing: 2px;
             horizontal-stretch: 1;
             min-width: 0px;
-            Text { text: item.name; color: Theme.text; font-size: 14px; wrap: word-wrap; overflow: elide; min-width: 0px; max-height: 36px; }
-            HorizontalLayout {
+            Text { horizontal-alignment: Words.side; text: item.name; color: Theme.text; font-size: 14px; wrap: word-wrap; overflow: elide; min-width: 0px; max-height: 36px; }
+            Row {
                 spacing: 7px;
                 VerticalLayout { alignment: center; Rectangle { width: 6px; height: 6px; border-radius: 3px; background: item.mine ? Theme.blue : Theme.amber; } }
-                Text { text: root.width < 700px ? item.by-short : item.by; color: Theme.soft; font-size: 12.5px; overflow: elide; horizontal-stretch: 1; min-width: 0px; }
+                Text { horizontal-alignment: Words.side; text: root.width < 700px ? item.by-short : item.by; color: Theme.soft; font-size: 12.5px; overflow: elide; horizontal-stretch: 1; min-width: 0px; }
             }
         }
         VerticalLayout {
             max-width: 300px;
             alignment: center;
-            HorizontalLayout {
+            Row {
                 spacing: 9px;
                 alignment: end;
-                Text { text: item.old; color: Theme.soft; font-size: 13.5px; vertical-alignment: center; overflow: elide; min-width: min(self.preferred-width, 92px); max-width: 130px; }
+                Text { horizontal-alignment: Words.side; text: item.old; color: Theme.soft; font-size: 13.5px; vertical-alignment: center; overflow: elide; min-width: min(self.preferred-width, 92px); max-width: 130px; }
                 VerticalLayout { alignment: center; Arrow { tint: Theme.soft; } }
-                Text { text: item.new; color: Theme.text; font-size: 13.5px; vertical-alignment: center; overflow: elide; min-width: min(self.preferred-width, 92px); max-width: 130px; }
+                Text { horizontal-alignment: Words.side; text: item.new; color: Theme.text; font-size: 13.5px; vertical-alignment: center; overflow: elide; min-width: min(self.preferred-width, 92px); max-width: 130px; }
             }
         }
-        Text { width: 60px; text: item.time; color: Theme.soft; font-size: 12.5px; vertical-alignment: center; horizontal-alignment: right; }
+        Text { width: 60px; text: item.time; color: Theme.soft; font-size: 12.5px; vertical-alignment: center; horizontal-alignment: Words.far; }
         VerticalLayout {
             width: max(72px, undo-word.preferred-width + 26px, undone-word.preferred-width + 2px);
             alignment: center;
-            if item.undo: HorizontalLayout { alignment: end; UndoButton { label: Words.s("Undo") + " " + item.name; clicked => { Data.undo(item.id); } } }
-            if !item.undo: Text { text: item.state; color: Theme.soft; font-size: 12.5px; horizontal-alignment: right; wrap: word-wrap; }
+            if item.undo: Row { alignment: end; UndoButton { label: Words.s("Undo") + " " + item.name; clicked => { Data.undo(item.id); } } }
+            if !item.undo: Text { text: item.state; color: Theme.soft; font-size: 12.5px; horizontal-alignment: Words.far; wrap: word-wrap; }
         }
     }
 }
@@ -237,10 +237,11 @@ export component Home inherits Scroller {
         border-radius: 28px;
         background: #040406;
         clip: true;
-        Image { width: 100%; height: 100%; image-fit: cover; image-rendering: smooth; source: Data.glow; horizontal-alignment: right; }
-        Headline { x: 32px; y: 30px; width: min(560px, parent.width - 64px); lead: Data.lead; rest: Data.rest; ink: #ffffff; faint: #a3a8b8; }
-        HorizontalLayout {
-            x: 32px;
+        Image { width: 100%; height: 100%; image-fit: cover; image-rendering: smooth; source: Data.glow; horizontal-alignment: Words.flip ? ImageHorizontalAlignment.left : ImageHorizontalAlignment.right; }
+        Headline { x: Words.x(32px, self.width, parent.width); y: 30px; width: min(560px, parent.width - 64px); lead: Data.lead; rest: Data.rest; ink: #ffffff; faint: #a3a8b8; }
+        Row {
+            lead: 32px;
+            trail: 32px;
             y: parent.height - 72px;
             height: 40px;
             alignment: start;
@@ -255,6 +256,7 @@ export component Home inherits Scroller {
         if Data.today.length == 0: Rectangle {
             height: 72px;
             Text {
+                horizontal-alignment: Words.side;
                 x: 14px;
                 width: parent.width - 28px;
                 text: Data.keeping ? Words.s("When a setting changes, it shows up here with what it was before.") : Words.s("The history is switched off. You can turn it on in History.");
@@ -294,14 +296,19 @@ export component BackLink inherits Tap {
         border-radius: 15px;
         background: root.pressed ? Theme.pill-hover : root.hover ? Theme.pill : Theme.tray;
         animate background { duration: 140ms; }
-        HorizontalLayout {
-            padding-left: 8px;
-            padding-right: 14px;
+        Row {
+            lead: 8px;
+            trail: 14px;
             spacing: 4px;
-            VerticalLayout { alignment: center; Icon { name: "back"; size: 16px; tint: root.hover ? Theme.text : Theme.soft; } }
-            Text { text: root.label; color: root.hover ? Theme.text : Theme.soft; font-size: 13px; vertical-alignment: center; }
+            VerticalLayout { alignment: center; Icon { name: Words.flip ? "next" : "back"; size: 16px; tint: root.hover ? Theme.text : Theme.soft; } }
+            Text { horizontal-alignment: Words.side; text: root.label; color: root.hover ? Theme.text : Theme.soft; font-size: 13px; vertical-alignment: center; }
         }
     }
+}
+
+export component BackRow {
+    height: 30px;
+    BackLink { x: Words.x(0px, self.width, parent.width); label: Data.view.up-name; clicked => { Data.open("page:" + Data.view.up); } }
 }
 
 export component Page inherits Scroller {
@@ -309,13 +316,15 @@ export component Page inherits Scroller {
     changed aim => { if aim >= 0px { root.reveal(aim); } }
     pad: 32px;
     gap: 20px;
-    if Data.view.up != "": HorizontalLayout { alignment: start; BackLink { label: Data.view.up-name; clicked => { Data.open("page:" + Data.view.up); } } }
+    if Data.view.up != "": BackRow { }
     if Data.view.up == "": Rectangle { height: 0px; }
     HorizontalLayout {
         spacing: 24px;
+        if Words.flip && Data.view.link != "": VerticalLayout { alignment: end; OpenLink { label: Words.s("Open in Windows"); clicked => { Data.open(Data.view.link); } } }
+        if Words.flip: Rectangle { horizontal-stretch: 1; min-width: 0px; preferred-width: 0px; }
         Headline { width: min(600px, parent.width - max(180px, link-word.preferred-width + 98px)); lead: Data.view.lead; rest: Data.view.rest; }
-        Rectangle { horizontal-stretch: 1; min-width: 0px; preferred-width: 0px; link-word := Text { visible: false; text: Words.s("Open in Windows"); font-size: 13.5px; } }
-        if Data.view.link != "": VerticalLayout { alignment: end; OpenLink { label: Words.s("Open in Windows"); clicked => { Data.open(Data.view.link); } } }
+        Rectangle { horizontal-stretch: Words.flip ? 0 : 1; min-width: 0px; preferred-width: 0px; max-width: Words.flip ? 0px : 10000px; link-word := Text { visible: false; text: Words.s("Open in Windows"); font-size: 13.5px; } }
+        if !Words.flip && Data.view.link != "": VerticalLayout { alignment: end; OpenLink { label: Words.s("Open in Windows"); clicked => { Data.open(Data.view.link); } } }
     }
     if Data.view.id == "display" && Data.monitors.length > 1: Tray {
         icon: "display";
@@ -349,9 +358,9 @@ component Option {
     in property <bool> enabled: true;
     callback flip(bool);
     height: 62px;
-    HorizontalLayout {
-        padding-left: 14px;
-        padding-right: 14px;
+    Row {
+        lead: 14px;
+        trail: 14px;
         spacing: 14px;
         VerticalLayout {
             alignment: center;
@@ -359,8 +368,8 @@ component Option {
             horizontal-stretch: 1;
             min-width: 0px;
             opacity: enabled ? 1 : 0.5;
-            Text { text: title; color: Theme.text; font-size: 14px; overflow: elide; min-width: 0px; }
-            Text { text: note; color: Theme.soft; font-size: 12.5px; overflow: elide; min-width: 0px; }
+            Text { horizontal-alignment: Words.side; text: title; color: Theme.text; font-size: 14px; overflow: elide; min-width: 0px; }
+            Text { horizontal-alignment: Words.side; text: note; color: Theme.soft; font-size: 12.5px; overflow: elide; min-width: 0px; }
         }
         VerticalLayout { alignment: center; Switch { enabled: root.enabled; opacity: root.enabled ? 1 : 0.5; label: title; on: root.on; clicked => { root.flip(!root.on); } } }
     }
@@ -375,15 +384,18 @@ export component History inherits Scroller {
         note: d.note;
         for c[i] in d.items: ChangeRow { item: c; first: i == 0; last: i == d.items.length - 1; }
     }
-    if Data.older > 0: HorizontalLayout { alignment: start; Button { label: Words.s("Show older changes"); arrow: false; clicked => { Data.more(); } } }
+    if Data.older > 0: Row { height: 40px; alignment: start; Button { label: Words.s("Show older changes"); arrow: false; clicked => { Data.more(); } } }
     Tray {
         title: Words.s("What gets kept");
         note: Words.s("Only on this PC, for 90 days");
         Option { title: Words.s("Keep a history"); note: Words.s("Settings, what they were, and when they changed"); on: Data.keeping; flip(on) => { Data.prefs(on, Data.levels); } }
         Option { enabled: Data.keeping; title: Words.s("Volume and brightness too"); note: Words.s("These move all day, so they're left out unless you want them"); on: Data.levels; flip(on) => { Data.prefs(Data.keeping, on); } }
-        if Data.days.length > 0: HorizontalLayout {
-            padding: 12px;
-            padding-left: 14px;
+        if Data.days.length > 0: Row {
+            height: 64px;
+            lead: 14px;
+            trail: 12px;
+            padding-top: 12px;
+            padding-bottom: 12px;
             alignment: start;
             Button { label: Words.s("Clear history"); arrow: false; clicked => { Data.clear(); } }
         }
@@ -396,7 +408,7 @@ export component Found inherits Scroller {
     gap: 20px;
     Headline { lead: Data.found.length > 0 ? Words.s("Here's what fits") : Words.s("Nothing fits"); rest: "“" + query + "”"; }
     if Data.found.length > 0: Tray { Lines { lines: Data.found; } }
-    if Data.found.length == 0: Text { text: Words.s("Try a plain word, like sound, mouse, dark or screen."); color: Theme.soft; font-size: 14px; }
+    if Data.found.length == 0: Text { horizontal-alignment: Words.side; text: Words.s("Try a plain word, like sound, mouse, dark or screen."); color: Theme.soft; font-size: 14px; }
 }
 
 component Quick inherits Tap {
@@ -409,9 +421,9 @@ component Quick inherits Tap {
     Rectangle {
         border-radius: 16px;
         background: root.pressed ? Theme.pill-hover : on ? Theme.pill : Theme.pill.with-alpha(0);
-        HorizontalLayout {
-            padding-left: 8px;
-            padding-right: 16px;
+        Row {
+            lead: 8px;
+            trail: 16px;
             spacing: 12px;
             VerticalLayout { alignment: center; Mark { icon: line.icon; face: line.face; } }
             VerticalLayout {
@@ -419,10 +431,10 @@ component Quick inherits Tap {
                 spacing: 1px;
                 horizontal-stretch: 1;
                 min-width: 0px;
-                Text { text: line.name; color: Theme.text; font-size: 14px; overflow: elide; min-width: 0px; }
-                if line.note != "": Text { text: line.note; color: Theme.soft; font-size: 12px; overflow: elide; min-width: 0px; }
+                Text { horizontal-alignment: Words.side; text: line.name; color: Theme.text; font-size: 14px; overflow: elide; min-width: 0px; }
+                if line.note != "": Text { horizontal-alignment: Words.side; text: line.note; color: Theme.soft; font-size: 12px; overflow: elide; min-width: 0px; }
             }
-            Text { text: line.text; color: Theme.soft; font-size: 13px; vertical-alignment: center; horizontal-alignment: right; overflow: elide; min-width: min(self.preferred-width, 110px); max-width: 170px; }
+            Text { text: line.text; color: Theme.soft; font-size: 13px; vertical-alignment: center; horizontal-alignment: Words.far; overflow: elide; min-width: min(self.preferred-width, 110px); max-width: 170px; }
             VerticalLayout { alignment: center; Arrow { out: line.form == Form.open; tint: on ? Theme.text : Theme.soft; nudge: on; } }
         }
     }
@@ -449,16 +461,17 @@ export component Seek {
         TouchArea { }
         body := VerticalLayout {
             padding: 8px;
-            HorizontalLayout {
+            Row {
                 height: 52px;
-                padding-left: 16px;
-                padding-right: 12px;
+                lead: 16px;
+                trail: 12px;
                 spacing: 14px;
                 VerticalLayout { alignment: center; Icon { name: "search"; size: 20px; tint: Theme.soft; } }
                 Rectangle {
                     horizontal-stretch: 1;
                     clip: true;
                     find := TextInput {
+                        horizontal-alignment: Words.side;
                         width: 100%;
                         height: 100%;
                         color: Theme.text;
@@ -480,11 +493,11 @@ export component Seek {
                             reject
                         }
                     }
-                    if find.text == "": Text { x: 0px; height: 100%; text: Words.s("Find a setting"); color: Theme.soft; font-size: 17px; vertical-alignment: center; }
+                    if find.text == "": Text { x: Words.x(0px, self.width, parent.width); height: 100%; text: Words.s("Find a setting"); color: Theme.soft; font-size: 17px; vertical-alignment: center; }
                 }
                 VerticalLayout {
                     alignment: center;
-                    Rectangle { width: 40px; height: 24px; border-radius: 12px; background: Theme.lift; Text { text: "Esc"; color: Theme.soft; font-size: 12px; } }
+                    Rectangle { width: 40px; height: 24px; border-radius: 12px; background: Theme.lift; Text { horizontal-alignment: Words.side; text: "Esc"; color: Theme.soft; font-size: 12px; } }
                 }
             }
             Rectangle { height: 8px; Rectangle { y: 2px; x: 8px; width: parent.width - 16px; height: 1px; background: Theme.rim; } }
@@ -493,8 +506,8 @@ export component Seek {
                 padding: 16px;
                 padding-top: 10px;
                 spacing: 4px;
-                if find.text != "": Text { text: Words.s("Nothing fits"); color: Theme.text; font-size: 14px; }
-                Text { text: Words.s("Try a plain word, like sound, mouse, dark or screen."); color: Theme.soft; font-size: 13.5px; wrap: word-wrap; }
+                if find.text != "": Text { horizontal-alignment: Words.side; text: Words.s("Nothing fits"); color: Theme.text; font-size: 14px; }
+                Text { horizontal-alignment: Words.side; text: Words.s("Try a plain word, like sound, mouse, dark or screen."); color: Theme.soft; font-size: 13.5px; wrap: word-wrap; }
             }
         }
         Ring { round: 28px; thick: 1px; tint: Theme.pill-hover; }

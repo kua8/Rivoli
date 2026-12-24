@@ -156,15 +156,22 @@ fn glow(plain: &Image, accent: C) -> Option<Image> {
     Some(Image::from_rgba8(to))
 }
 
+fn mirrored(image: &Image) -> Option<Image> {
+    let mut to = image.to_rgba8()?;
+    let width = to.width() as usize;
+    to.make_mut_slice().chunks_mut(width).for_each(<[_]>::reverse);
+    Some(Image::from_rgba8(to))
+}
+
 pub fn wear(ui: &App, look: u8, own: Option<u32>) {
     let i = if (look as usize) < LOOKS.len() { look as usize } else { RIVOLI };
     let (theme, data) = (Theme::get(ui), Data::get(ui));
     theme.set_night(colors(i, true, own));
     theme.set_day(colors(i, false, own));
-    if i == RIVOLI {
-        data.set_glow(data.get_beam());
-    } else if let Some(g) = glow(&data.get_beam(), accent_of(i, true, own).1) {
-        data.set_glow(g);
+    let light = if i == RIVOLI { Some(data.get_beam()) } else { glow(&data.get_beam(), accent_of(i, true, own).1) };
+    let light = if crate::lines::flips(crate::words::tag()) { light.and_then(|l| mirrored(&l)) } else { light };
+    if let Some(l) = light {
+        data.set_glow(l);
     }
     data.set_skin(i as i32);
     let all = LOOKS.iter().enumerate().map(|(i, l)| Skin { name: crate::words::tr(l.name), night: colors(i, true, own), day: colors(i, false, own) });

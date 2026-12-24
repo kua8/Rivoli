@@ -30,11 +30,25 @@ export global Words {
     in-out property <int> turn;
     in property <bool> tight;
     in property <bool> wide;
+    in property <bool> flip;
+    out property <TextHorizontalAlignment> side: flip ? TextHorizontalAlignment.right : TextHorizontalAlignment.left;
+    out property <TextHorizontalAlignment> far: flip ? TextHorizontalAlignment.left : TextHorizontalAlignment.right;
     in property <string> text-font: "PM Text";
     in property <string> head-font: "PM Display";
     pure callback t(string, int) -> string;
     t(text, turn) => { text }
     public pure function s(text: string) -> string { t(text, turn) }
+    public pure function x(at: length, width: length, room: length) -> length { flip ? room - at - width : at }
+}
+
+export component Row inherits FlexboxLayout {
+    in property <length> lead;
+    in property <length> trail;
+    padding-left: Words.flip ? trail : lead;
+    padding-right: Words.flip ? lead : trail;
+    flex-direction: Words.flip ? FlexboxLayoutDirection.row-reverse : FlexboxLayoutDirection.row;
+    flex-wrap: FlexboxLayoutWrap.no-wrap;
+    alignment: stretch;
 }
 
 component Shape inherits Path {
@@ -75,7 +89,7 @@ export component Arrow {
     width: 14px;
     height: 12px;
     Path {
-        x: nudge ? 3px : 0px;
+        x: nudge != Words.flip ? 3px : 0px;
         y: root.out && nudge ? -2px : 0px;
         animate x, y { duration: 160ms; easing: ease-out; }
         width: 11px;
@@ -85,7 +99,7 @@ export component Arrow {
         stroke: tint;
         stroke-width: 1.3px;
         stroke-line-cap: round;
-        commands: root.out ? "M2 9L9 2M3.5 2L9 2L9 7.5" : "M1 5.5L10 5.5M6 1.5L10 5.5L6 9.5";
+        commands: Words.flip ? (root.out ? "M9 9L2 2M7.5 2L2 2L2 7.5" : "M10 5.5L1 5.5M5 1.5L1 5.5L5 9.5") : root.out ? "M2 9L9 2M3.5 2L9 2L9 7.5" : "M1 5.5L10 5.5M6 1.5L10 5.5L6 9.5";
     }
 }
 
@@ -174,16 +188,16 @@ export component Button inherits Tap {
         border-radius: self.height / 2;
         background: root.pressed ? face.darker(20%) : face;
         animate background { duration: 150ms; easing: ease-out; }
-        HorizontalLayout {
-            padding-left: 20px;
-            padding-right: root.arrow ? 16px : 20px;
+        Row {
+            lead: 20px;
+            trail: root.arrow ? 16px : 20px;
             spacing: 8px;
             alignment: center;
             if done: VerticalLayout {
                 alignment: center;
                 Path { width: 11px; height: 9px; viewbox-width: 11; viewbox-height: 9; stroke: ink; stroke-width: 1.8px; stroke-line-cap: round; commands: "M1 4.8L4 7.8L10 1.2"; }
             }
-            Text { text: root.label; color: ink; font-size: 14px; vertical-alignment: center; }
+            Text { horizontal-alignment: Words.side; text: root.label; color: ink; font-size: 14px; vertical-alignment: center; }
             if root.arrow: VerticalLayout { alignment: center; Arrow { tint: ink; nudge: root.hover; } }
         }
     }
@@ -196,8 +210,9 @@ component Word inherits Rectangle {
     in property <float> at;
     property <float> on: 1 - pow(1 - max(0, min(1, at / 480)), 3);
     width: face.preferred-width;
-    height: round(size * 1.14 / 1px) * 1px;
+    height: round(size * (Words.flip ? 1.36 : 1.14) / 1px) * 1px;
     face := Text {
+        horizontal-alignment: Words.side;
         x: 0px;
         y: (1 - on) * size * 0.4;
         height: parent.height;
@@ -207,7 +222,7 @@ component Word inherits Rectangle {
         color: ink;
         font-family: Words.head-font;
         font-size: size;
-        letter-spacing: -0.9px;
+        letter-spacing: Words.flip ? 0px : -0.9px;
     }
 }
 
@@ -226,7 +241,7 @@ export component Headline {
     accessible-role: text;
     accessible-label: lead + " " + rest;
     FlexboxLayout {
-        flex-direction: row;
+        flex-direction: Words.flip ? FlexboxLayoutDirection.row-reverse : FlexboxLayoutDirection.row;
         flex-wrap: wrap;
         spacing-horizontal: Words.tight ? 0px : round(size * 0.2 / 1px) * 1px;
         spacing-vertical: 0px;
@@ -247,7 +262,7 @@ export component Scroller {
     preferred-height: 100px;
     vertical-stretch: 1;
     flick := Flickable {
-        x: 0px;
+        x: Words.flip ? gutter : 0px;
         width: root.width - gutter;
         height: root.height;
         interactive: false;
@@ -264,7 +279,7 @@ export component Scroller {
         }
     }
     if flick.content-height > flick.height + 1px: Rectangle {
-        x: root.width - 10px;
+        x: Words.flip ? 0px : root.width - 10px;
         width: 10px;
         property <length> room: root.height - 2 * inset;
         property <length> size: max(36px, room * (flick.height / flick.content-height));
@@ -320,7 +335,7 @@ export component Switch inherits Tap {
         background: on ? (root.hover ? Theme.blue.brighter(12%) : Theme.blue) : root.hover ? Theme.soft.with-alpha(0.55) : Theme.dark ? Theme.pill-hover : Theme.pill-hover.darker(6%);
         animate background { duration: 180ms; }
         Rectangle {
-            x: on ? parent.width - self.width - 3px : 3px;
+            x: on != Words.flip ? parent.width - self.width - 3px : 3px;
             y: 3px;
             width: root.pressed ? 21px : 18px;
             height: 18px;
@@ -368,8 +383,8 @@ export component Slider {
     keys := FocusScope {
         focus-on-click: false;
         key-pressed(e) => {
-            if e.text == Key.LeftArrow || e.text == Key.DownArrow { nudge(-step); return accept; }
-            if e.text == Key.RightArrow || e.text == Key.UpArrow { nudge(step); return accept; }
+            if e.text == (Words.flip ? Key.RightArrow : Key.LeftArrow) || e.text == Key.DownArrow { nudge(-step); return accept; }
+            if e.text == (Words.flip ? Key.LeftArrow : Key.RightArrow) || e.text == Key.UpArrow { nudge(step); return accept; }
             if e.text == Key.Home { nudge(low - high); return accept; }
             if e.text == Key.End { nudge(high - low); return accept; }
             reject
@@ -377,7 +392,7 @@ export component Slider {
     }
     touch := TouchArea {
         mouse-cursor: ew-resize;
-        function follow() { root.to(low + (high - low) * max(0, min(1, (self.mouse-x - 11px) / (root.width - 22px)))); }
+        function follow() { root.to(low + (high - low) * max(0, min(1, ((Words.flip ? root.width - self.mouse-x : self.mouse-x) - 11px) / (root.width - 22px)))); }
         pointer-event(e) => {
             if e.button != PointerEventButton.left { return; }
             if e.kind == PointerEventKind.down { self.follow(); }
@@ -390,10 +405,10 @@ export component Slider {
         height: 6px;
         border-radius: 3px;
         background: Theme.dark ? #2c2c31 : #e5e7eb;
-        Rectangle { x: 0px; width: knob.x + 11px; border-radius: 3px; background: Theme.blue; }
+        Rectangle { x: Words.flip ? knob.x + 11px : 0px; width: Words.flip ? parent.width - self.x : knob.x + 11px; border-radius: 3px; background: Theme.blue; }
     }
     knob := Rectangle {
-        x: (root.width - 22px) * max(0, min(1, part));
+        x: (root.width - 22px) * (Words.flip ? 1 - max(0, min(1, part)) : max(0, min(1, part)));
         width: 22px;
         height: 22px;
         border-radius: 11px;
@@ -420,11 +435,11 @@ component Choice inherits Tap {
         height: parent.height - 2px;
         border-radius: 11px;
         background: root.pressed ? Theme.pill-hover : near ? Theme.pill : Theme.pill.with-alpha(0);
-        HorizontalLayout {
-            padding-left: 12px;
-            padding-right: 10px;
+        Row {
+            lead: 12px;
+            trail: 10px;
             spacing: 8px;
-            Text { text: root.label; color: on || near ? Theme.text : Theme.soft; font-size: 13.5px; vertical-alignment: center; overflow: elide; horizontal-stretch: 1; min-width: 0px; }
+            Text { horizontal-alignment: Words.side; text: root.label; color: on || near ? Theme.text : Theme.soft; font-size: 13.5px; vertical-alignment: center; overflow: elide; horizontal-stretch: 1; min-width: 0px; }
             VerticalLayout { alignment: center; Icon { name: "check"; size: 15px; tint: on ? Theme.blue : Theme.blue.with-alpha(0); } }
         }
     }
@@ -445,16 +460,16 @@ export component Picker inherits Tap {
         border-radius: 18px;
         background: root.pressed ? Theme.pill.darker(15%) : root.hover ? Theme.pill-hover : Theme.pill;
         animate background { duration: 140ms; }
-        HorizontalLayout {
-            padding-left: 14px;
-            padding-right: 9px;
+        Row {
+            lead: 14px;
+            trail: 9px;
             spacing: 6px;
-            Text { text: root.text; color: Theme.text; font-size: 13.5px; vertical-alignment: center; overflow: elide; horizontal-stretch: 1; min-width: 0px; }
+            Text { horizontal-alignment: Words.side; text: root.text; color: Theme.text; font-size: 13.5px; vertical-alignment: center; overflow: elide; horizontal-stretch: 1; min-width: 0px; }
             VerticalLayout { alignment: center; Icon { name: "down"; size: 16px; tint: Theme.soft; } }
         }
     }
     list := PopupWindow {
-        x: min(0px, root.width - self.width);
+        x: Words.flip ? 0px : min(0px, root.width - self.width);
         y: above ? -room - 6px : root.height + 6px;
         width: max(root.width, root.text.character-count > 24 ? 330px : 200px);
         height: room;
@@ -503,7 +518,7 @@ export component Picker inherits Tap {
                 }
             }
             if options.length > 8: Rectangle {
-                x: parent.width - 5px;
+                x: Words.flip ? 2px : parent.width - 5px;
                 y: 8px + (parent.height - 16px - self.height) * (-flick.content-y / max(1px, flick.content-height - flick.height));
                 width: 3px;
                 height: (parent.height - 16px) * 8 / options.length;
@@ -523,15 +538,15 @@ export component Tray inherits Rectangle {
     vertical-stretch: 0;
     VerticalLayout {
         padding: 6px;
-        if title != "": HorizontalLayout {
+        if title != "": Row {
             height: 48px;
-            padding-left: 20px;
-            padding-right: 20px;
+            lead: 20px;
+            trail: 20px;
             spacing: 10px;
             if icon != "": VerticalLayout { alignment: center; Icon { name: root.icon; size: 18px; } }
-            Text { text: title; color: Theme.text; font-size: 14.5px; vertical-alignment: center; horizontal-stretch: 0; }
+            Text { horizontal-alignment: Words.side; text: title; color: Theme.text; font-size: 14.5px; vertical-alignment: center; horizontal-stretch: 0; }
             if note != "": VerticalLayout { alignment: center; Arrow { tint: Theme.soft.with-alpha(0.6); } }
-            Text { text: note; color: Theme.soft; font-size: 13px; vertical-alignment: center; overflow: elide; horizontal-stretch: 1; min-width: 0px; }
+            Text { horizontal-alignment: Words.side; text: note; color: Theme.soft; font-size: 13px; vertical-alignment: center; overflow: elide; horizontal-stretch: 1; min-width: 0px; }
         }
         Rectangle {
             background: Theme.card;

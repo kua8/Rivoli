@@ -35,6 +35,8 @@ const LANGUAGES: &[Language] = &[
     language(12, "ja", "日本語", include_str!("../lang/ja.json")),
     language(13, "ko", "한국어", include_str!("../lang/ko.json")),
     language(14, "zh-Hans", "简体中文", include_str!("../lang/zh-Hans.json")),
+    language(15, "ar", "العربية", include_str!("../lang/ar.json")),
+    language(16, "he", "עברית", include_str!("../lang/he.json")),
 ];
 
 struct Sentence {
@@ -93,6 +95,12 @@ fn form(tag: &str, n: u64) -> usize {
             2..=4 => 1,
             _ => 2,
         },
+        "ar" => match () {
+            _ if n == 1 => 0,
+            _ if n == 2 => 1,
+            _ if (3..=10).contains(&hundred) => 2,
+            _ => 3,
+        },
         "fr" | "pt-BR" => (n > 1) as usize,
         _ => (n != 1) as usize,
     }
@@ -123,9 +131,10 @@ impl Book {
         if deep == 0 {
             return None;
         }
+        let flips = lines::flips(LANGUAGES[self.at].tag);
         self.sentences.iter().find_map(|s| {
             let found = parts(&s.english, text)?;
-            let with: Vec<String> = found.into_iter().map(|p| self.say(p, deep - 1).unwrap_or_else(|| p.into())).collect();
+            let with: Vec<String> = found.into_iter().map(|p| self.say(p, deep - 1).unwrap_or_else(|| if flips { lines::kept(p) } else { p.into() })).collect();
             Some(fill(&s.own, LANGUAGES[self.at].tag, &with))
         })
     }
@@ -145,7 +154,8 @@ pub fn tr(text: &str) -> SharedString {
         if own.is_none() {
             MISSING.with_borrow_mut(|m| m.insert(text.into()));
         }
-        let own: SharedString = own.map_or(text.into(), Into::into);
+        let flips = lines::flips(LANGUAGES[b.at].tag);
+        let own: SharedString = own.map_or(text.into(), |o| if flips { lines::marked(o).into() } else { o.into() });
         if b.seen.len() > 5000 {
             b.seen.clear();
         }
@@ -163,7 +173,7 @@ pub fn search_words(words: &str) -> String {
 
 // Small letters without accents, so "resolucion" finds "Resolución".
 pub fn plain(text: &str) -> String {
-    let low = text.to_lowercase().replace('ı', "i").replace('ł', "l").replace('ß', "ss");
+    let low = lines::bare(text).to_lowercase().replace('ı', "i").replace('ł', "l").replace('ß', "ss");
     if low.is_ascii() {
         return low;
     }
@@ -173,7 +183,7 @@ pub fn plain(text: &str) -> String {
     if n <= 0 {
         return low;
     }
-    String::from_utf16_lossy(&out[..n as usize]).chars().filter(|c| !('\u{300}'..='\u{36f}').contains(c)).collect()
+    String::from_utf16_lossy(&out[..n as usize]).chars().filter(|c| !matches!(c, '\u{300}'..='\u{36f}' | '\u{591}'..='\u{5c7}' | '\u{64b}'..='\u{655}' | '\u{640}')).collect()
 }
 
 #[cfg(test)]
@@ -232,6 +242,7 @@ pub fn choose(ui: &App, id: u8) -> bool {
     words.set_text_font(if font.is_empty() { "PM Text" } else { font }.into());
     words.set_head_font(if font.is_empty() { "PM Display" } else { font }.into());
     words.set_tight(lines::tight(l.tag));
+    words.set_flip(lines::flips(l.tag));
     words.set_wide(["ru", "uk", "el", "bg"].contains(&l.tag));
     words.set_turn(words.get_turn() + 1);
     let names = std::iter::once(tr("Same as Windows")).chain(LANGUAGES.iter().map(|l| l.name.into()));

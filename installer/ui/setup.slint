@@ -1,7 +1,7 @@
 import "../../app/assets/PMText.ttf";
 import "../../app/assets/PMTextBold.ttf";
 import "../../app/assets/PMDisplay.ttf";
-import { Palette, Theme, Button, Look, Light, Switch, Headline, Words } from "../../app/ui/parts.slint";
+import { Palette, Theme, Button, Look, Light, Switch, Headline, Row, Words } from "../../app/ui/parts.slint";
 export { Palette, Theme, Words }
 
 export enum Stage { ready, busy, done, failed }
@@ -92,6 +92,7 @@ export component Setup inherits Window {
     in-out property <bool> option;
     in property <float> power;
     in property <bool> whole;
+    in property <image> beam: @image-url("../assets/beam.png");
     callback go();
     callback quit();
     callback minimize();
@@ -109,10 +110,10 @@ export component Setup inherits Window {
     animate full { duration: Theme.motion ? 620ms : 0ms; easing: ease-out-back; }
     forward-focus: keys;
 
-    Image { width: 100%; height: 100%; image-fit: fill; image-rendering: smooth; source: @image-url("../assets/beam.png"); opacity: (0.3 + 0.7 * light) * min(1, clock / 700); }
+    Image { width: 100%; height: 100%; image-fit: fill; image-rendering: smooth; source: root.beam; opacity: (0.3 + 0.7 * light) * min(1, clock / 700); }
 
     WindowMoveArea { height: 64px; y: 0px; }
-    Text { x: 40px; y: 22px; height: 20px; text: "rivoli"; color: #ffffff; font-size: 15px; vertical-alignment: center; }
+    Text { x: Words.x(40px, self.width, parent.width); y: 22px; height: 20px; text: "rivoli"; color: #ffffff; font-size: 15px; vertical-alignment: center; }
 
     keys := FocusScope {
         focus-on-click: false;
@@ -124,17 +125,17 @@ export component Setup inherits Window {
         }
 
         lights := Rectangle {
-            x: root.width - self.width - 18px;
+            x: Words.x(root.width - self.width - 18px, self.width, parent.width);
             y: 18px;
             width: 44px;
             height: 28px;
             property <bool> show: a.hover || b.hover;
-            a := Light { x: 0px; label: Words.s("Minimize"); tint: #febc2e; show: lights.show; mark: "M0.6 3L5.4 3"; clicked => { root.minimize(); } }
-            b := Light { x: 22px; label: Words.s("Close"); tint: #ff5f57; enabled: root.stage != Stage.busy; opacity: self.enabled ? 1 : 0.35; show: lights.show; mark: "M1 1L5 5M5 1L1 5"; clicked => { root.quit(); } }
+            a := Light { x: Words.flip ? 22px : 0px; label: Words.s("Minimize"); tint: #febc2e; show: lights.show; mark: "M0.6 3L5.4 3"; clicked => { root.minimize(); } }
+            b := Light { x: Words.flip ? 0px : 22px; label: Words.s("Close"); tint: #ff5f57; enabled: root.stage != Stage.busy; opacity: self.enabled ? 1 : 0.35; show: lights.show; mark: "M1 1L5 5M5 1L1 5"; clicked => { root.quit(); } }
         }
 
         mark := Rectangle {
-            x: 486px;
+            x: Words.x(486px, self.width, parent.width);
             y: 120px;
             width: 280px;
             height: 280px;
@@ -152,7 +153,7 @@ export component Setup inherits Window {
 
 
         for shown in [root.stage]: Rectangle {
-            x: 40px;
+            x: Words.x(40px, self.width, parent.width);
             y: 0px;
             width: 410px;
             height: root.height;
@@ -162,15 +163,15 @@ export component Setup inherits Window {
                 spacing: 16px;
                 alignment: start;
                 Headline { lead: root.lead; rest: root.rest; size: 40px; ink: #ffffff; faint: #a3a8b8; }
-                if shown != Stage.busy: Rise { after: 260ms; height: said.preferred-height; said := Text { width: 100%; text: root.note; color: #a3a8b8; font-size: 15px; wrap: word-wrap; } }
-                if shown == Stage.busy: Text { height: 20px; text: root.step; color: #a3a8b8; font-size: 15px; }
+                if shown != Stage.busy: Rise { after: 260ms; height: said.preferred-height; said := Text { width: 100%; horizontal-alignment: Words.side; text: root.note; color: #a3a8b8; font-size: 15px; wrap: word-wrap; } }
+                if shown == Stage.busy: Text { height: 20px; horizontal-alignment: Words.side; text: root.step; color: #a3a8b8; font-size: 15px; }
             }
             if shown == Stage.ready: Rise {
-                x: -3px;
+                x: Words.flip ? 3px : -3px;
                 y: 366px;
                 height: 28px;
                 after: 340ms;
-                HorizontalLayout {
+                Row {
                     spacing: 12px;
                     alignment: start;
                     Switch { label: root.option-text; on: root.option; clicked => { root.option = !root.option; } }
@@ -182,7 +183,7 @@ export component Setup inherits Window {
                 y: 424px;
                 height: 44px;
                 after: 420ms;
-                HorizontalLayout {
+                Row {
                     spacing: 10px;
                     alignment: start;
                     Button { look: Look.light; height: 44px; label: root.main; arrow: !(root.removing) && shown != Stage.failed; clicked => { root.go(); } }

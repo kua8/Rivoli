@@ -1,6 +1,6 @@
 use std::collections::HashMap;
 
-use crate::words;
+use crate::{lines, words};
 
 const EXACT_IS_PLENTY: usize = 3;
 const MOST_GUESSES: usize = 4;
@@ -9,7 +9,7 @@ macro_rules! near {
     ($($tag:literal)*) => { &[$(($tag, include_str!(concat!("../near/", $tag, ".txt")))),*] };
 }
 const ENGLISH: &str = include_str!("../near/en.txt");
-const NEAR: &[(&str, &str)] = near!("de" "fr" "es" "it" "pt-BR" "ru" "pl" "tr" "nl" "uk" "ja" "ko" "zh-Hans");
+const NEAR: &[(&str, &str)] = near!("de" "fr" "es" "it" "pt-BR" "ru" "pl" "tr" "nl" "uk" "ja" "ko" "zh-Hans" "ar" "he");
 
 #[derive(Default)]
 pub struct Near {
@@ -18,7 +18,7 @@ pub struct Near {
 }
 
 fn split(text: &str) -> impl Iterator<Item = String> + '_ {
-    text.split(|c: char| !c.is_alphanumeric()).filter(|w| !w.is_empty()).map(String::from)
+    text.split(|c: char| !c.is_alphanumeric()).filter(|w| !w.is_empty()).map(without_the)
 }
 
 impl Near {
@@ -64,6 +64,10 @@ impl Text {
     }
 }
 
+fn without_the(w: &str) -> String {
+    w.strip_prefix("ال").or(w.strip_prefix('ה')).filter(|r| r.chars().count() >= 3).unwrap_or(w).into()
+}
+
 fn unspaced(w: &str) -> bool {
     w.chars().any(|c| c >= '\u{2e80}')
 }
@@ -71,6 +75,10 @@ fn unspaced(w: &str) -> bool {
 fn alike(asked: &str, word: &str) -> bool {
     if unspaced(asked) || unspaced(word) {
         return unspaced(asked) && unspaced(word) && (word.contains(asked) || asked.contains(word));
+    }
+    // Arabic and Hebrew put "the", "in" and "and" onto the front of a word.
+    if lines::from_right(asked) && asked.chars().count() >= 3 && word.contains(asked) {
+        return true;
     }
     word.starts_with(asked) || (word.chars().count() >= 4 && asked.starts_with(word))
 }

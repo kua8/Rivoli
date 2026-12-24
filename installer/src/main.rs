@@ -1,5 +1,6 @@
 #![cfg_attr(not(test), windows_subsystem = "windows")]
 
+#[allow(dead_code)]
 #[path = "../../app/src/lines.rs"]
 mod lines;
 mod packet;
