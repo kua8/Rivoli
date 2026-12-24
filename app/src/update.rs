@@ -18,6 +18,7 @@ pub const FINISH: &str = "--finish-update";
 pub const UPDATED: &str = "--updated";
 pub const FAILED: &str = "--update-failed";
 pub const PAGE: &str = "https://github.com/kua8/Rivoli/releases/";
+const HOMES: [&str; 2] = [PAGE, "https://github.com/sonder-studio/Rivoli/releases/"];
 const LATEST: &str = "https://api.github.com/repos/kua8/Rivoli/releases/latest";
 const SETUP: &str = "Rivoli-Setup.exe";
 const PORTABLE: &str = "Rivoli-portable.exe";
@@ -67,7 +68,7 @@ fn version(s: &str) -> Option<Version> {
 fn item(all: &serde_json::Value, name: &str) -> Option<Item> {
     let one = all.as_array()?.iter().find(|a| a["name"] == name)?;
     let (url, sha) = (one["browser_download_url"].as_str()?, one["digest"].as_str()?.strip_prefix("sha256:")?);
-    let good = url.starts_with(&format!("{PAGE}download/")) && sha.len() == 64 && sha.bytes().all(|b| b.is_ascii_hexdigit());
+    let good = HOMES.iter().any(|h| url.strip_prefix(h).is_some_and(|u| u.starts_with("download/"))) && sha.len() == 64 && sha.bytes().all(|b| b.is_ascii_hexdigit());
     let size = one["size"].as_u64().filter(|s| (1..=BIGGEST).contains(s))?;
     good.then(|| Item { url: url.into(), size, sha: sha.to_lowercase() })
 }
@@ -293,7 +294,10 @@ mod tests {
         assert!(read(&news("v0.9.0", &url, &digest), "0.10.0").is_none());
         assert!(read(&news("next", &url, &digest), "0.1.0").is_none());
         assert!(read(b"nothing", "0.1.0").is_none());
-        for (url, digest) in [("https://example.com/Rivoli.exe", digest.as_str()), (&url, "sha256:abc"), (&url, "")] {
+        let moved = "https://github.com/sonder-studio/Rivoli/releases/download/v0.10.0/Rivoli.exe";
+        assert!(read(&news("v0.10.0", moved, &digest), "0.9.3").unwrap().plain.is_some_and(|i| i.url == moved));
+        let near = "https://github.com/sonder-studio/Rivoli-other/releases/download/v0.10.0/Rivoli.exe";
+        for (url, digest) in [("https://example.com/Rivoli.exe", digest.as_str()), (near, &digest), (&url, "sha256:abc"), (&url, "")] {
             assert!(read(&news("v0.10.0", url, digest), "0.1.0").unwrap().plain.is_none());
         }
     }
