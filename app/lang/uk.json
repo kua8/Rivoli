@@ -1106,6 +1106,8 @@
  "Move around, then press": "Перейти й натиснути",
  "See every change of {}": "Усі зміни: {}",
  "Show every setting again": "Знову показати всі налаштування",
+ "Windows updated to {} since last time, and one setting is different now.": "З минулого разу Windows оновилася до {}, і одне налаштування тепер інше.",
+ "Windows updated to {} since last time, and {} settings are different now.": "З минулого разу Windows оновилася до {}. Налаштувань, які тепер інші: {}.",
  "{} is back to {}.": "{}: знову {}.",
  "There's nothing left to undo from this time.": "За цей раз скасовувати більше нічого.",
  "Undo your last change": "Скасувати останню зміну",

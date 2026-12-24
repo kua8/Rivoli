@@ -1106,6 +1106,8 @@
  "Move around, then press": "Перейти и нажать",
  "See every change of {}": "Все изменения: {}",
  "Show every setting again": "Снова показать все настройки",
+ "Windows updated to {} since last time, and one setting is different now.": "С прошлого раза Windows обновилась до {}, и одна настройка теперь другая.",
+ "Windows updated to {} since last time, and {} settings are different now.": "С прошлого раза Windows обновилась до {}. Настроек, которые теперь другие: {}.",
  "{} is back to {}.": "{}: снова {}.",
  "There's nothing left to undo from this time.": "За этот раз отменять больше нечего.",
  "Undo your last change": "Отменить последнее изменение",

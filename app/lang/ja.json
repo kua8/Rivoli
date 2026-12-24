@@ -1106,6 +1106,8 @@
  "Move around, then press": "移動して押す",
  "See every change of {}": "{} の変更をすべて見る",
  "Show every setting again": "すべての設定をもう一度表示",
+ "Windows updated to {} since last time, and one setting is different now.": "前回から Windows が {} に更新され、1 件の設定が変わりました。",
+ "Windows updated to {} since last time, and {} settings are different now.": "前回から Windows が {} に更新され、{} 件の設定が変わりました。",
  "{} is back to {}.": "{} を {} に戻しました。",
  "There's nothing left to undo from this time.": "今回の変更で元に戻せるものはもうありません。",
  "Undo your last change": "最後の変更を元に戻す",

@@ -70,6 +70,8 @@ struct Saved {
     // Nothing here means the ones Rivoli starts with.
     #[serde(default)]
     pins: Option<Vec<String>>,
+    #[serde(default)]
+    windows: Option<String>,
 }
 
 pub struct Store {
@@ -111,6 +113,14 @@ impl Store {
 
     pub fn set_pins(&mut self, pins: Vec<String>) {
         self.saved.pins = Some(pins);
+    }
+
+    pub fn windows(&self) -> Option<&str> {
+        self.saved.windows.as_deref()
+    }
+
+    pub fn set_windows(&mut self, build: String) {
+        self.saved.windows = Some(build);
     }
 
     pub fn entries(&self) -> &[Entry] {

@@ -51,12 +51,13 @@ component NewsButtons inherits VerticalLayout {
 }
 
 component NoticeButtons inherits VerticalLayout {
+    function go() { Data.open(Data.notice-link); if Data.notice-link == "page:history" { Data.dismiss(); } }
     horizontal-stretch: 0;
     alignment: center;
     Row {
         height: 32px;
         spacing: 14px;
-        if Data.notice-link != "": Button { height: 32px; label: Words.s("Open in Windows"); clicked => { Data.open(Data.notice-link); } }
+        if Data.notice-link != "": Button { height: 32px; label: Data.notice-link == "page:history" ? Words.s("See the history") : Words.s("Open in Windows"); clicked => { root.go(); } }
         VerticalLayout { alignment: center; Clear { label: Words.s("Dismiss"); clicked => { Data.dismiss(); } } }
     }
 }

@@ -1106,6 +1106,8 @@
  "Move around, then press": "移动并按下",
  "See every change of {}": "查看“{}”的所有更改",
  "Show every setting again": "重新显示所有设置",
+ "Windows updated to {} since last time, and one setting is different now.": "自上次以来，Windows 已更新到 {}，有一项设置变了。",
+ "Windows updated to {} since last time, and {} settings are different now.": "自上次以来，Windows 已更新到 {}，有 {} 项设置变了。",
  "{} is back to {}.": "{} 已恢复为 {}。",
  "There's nothing left to undo from this time.": "这次的更改已全部撤销。",
  "Undo your last change": "撤销上一次更改",

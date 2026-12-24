@@ -42,6 +42,10 @@ fn disk() -> String {
     }
 }
 
+pub fn build() -> String {
+    format!("{}.{}", text(WINDOWS, "CurrentBuild"), number(WINDOWS, "UBR"))
+}
+
 pub fn about() -> About {
     let build = text(WINDOWS, "CurrentBuild");
     let mut windows = text(WINDOWS, "ProductName");
@@ -57,7 +61,7 @@ pub fn about() -> About {
     About {
         name: std::env::var("COMPUTERNAME").unwrap_or_default(),
         windows: format!("{windows} {}", text(WINDOWS, "DisplayVersion")).trim().into(),
-        build: format!("{build}.{}", number(WINDOWS, "UBR")),
+        build: self::build(),
         processor: text(PROCESSOR, "ProcessorNameString"),
         memory,
         disk: disk(),

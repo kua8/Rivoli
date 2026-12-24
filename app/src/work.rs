@@ -137,6 +137,14 @@ fn related(a: &str, b: &str) -> bool {
     a == b || (is_mode(a) && is_mode(b) && a.split_once('|').map(|k| k.1) == b.split_once('|').map(|k| k.1))
 }
 
+fn updated(build: &str, changed: usize) -> Option<String> {
+    match changed {
+        0 => None,
+        1 => Some(format!("Windows updated to {build} since last time, and one setting is different now.")),
+        n => Some(format!("Windows updated to {build} since last time, and {n} settings are different now.")),
+    }
+}
+
 pub struct Back {
     pub key: String,
     pub want: String,
@@ -455,7 +463,24 @@ impl<F: Fn(Picture)> Worker<F> {
         self.send();
         self.read(true);
         self.log(By::Away, |_| true);
+        self.after_an_update();
         self.send();
+    }
+
+    fn after_an_update(&mut self) {
+        let build = settings::about::build();
+        let before = self.store.windows().map(String::from);
+        if before.as_ref() == Some(&build) {
+            return;
+        }
+        self.store.set_windows(build.clone());
+        self.save();
+        let new = self.store.entries().iter().filter(|e| e.by == By::Away && e.at >= self.began);
+        let keys: HashSet<&str> = new.filter(|e| settings::split(&e.key).is_some_and(|(k, _)| !k.level)).map(|e| e.key.as_str()).collect();
+        if let (Some(_), Some(text)) = (before, updated(&build, keys.len())) {
+            self.notice = Some(text);
+            self.notice_link = "page:history";
+        }
     }
 
     fn run(&mut self, inbox: Receiver<Do>) {
@@ -623,6 +648,13 @@ mod tests {
         assert_eq!(last_made(&all, 10, now).map(|e| e.id), Some(2));
         all[1].undone = true;
         assert_eq!(last_made(&all, 10, now), None);
+    }
+
+    #[test]
+    fn speaks_up_after_an_update_only_when_something_changed() {
+        assert_eq!(updated("26300.1", 0), None);
+        assert!(updated("26300.1", 1).unwrap().contains("one setting"));
+        assert!(updated("26300.1", 4).unwrap().contains("4 settings"));
     }
 
     #[test]

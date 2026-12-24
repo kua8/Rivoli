@@ -1105,6 +1105,8 @@ Close a search or a question
 Move around, then press
 See every change of {}
 Show every setting again
+Windows updated to {} since last time, and one setting is different now.
+Windows updated to {} since last time, and {} settings are different now.
 {} is back to {}.
 There's nothing left to undo from this time.
 Undo your last change

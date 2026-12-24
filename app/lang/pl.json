@@ -1106,6 +1106,8 @@
  "Move around, then press": "Przechodzenie i naciskanie",
  "See every change of {}": "Zobacz wszystkie zmiany: {}",
  "Show every setting again": "Pokaż znowu wszystkie ustawienia",
+ "Windows updated to {} since last time, and one setting is different now.": "Od ostatniego razu Windows zaktualizował się do {} i jedno ustawienie jest teraz inne.",
+ "Windows updated to {} since last time, and {} settings are different now.": "Od ostatniego razu Windows zaktualizował się do {}. Ustawienia, które są teraz inne: {}.",
  "{} is back to {}.": "{}: znowu {}.",
  "There's nothing left to undo from this time.": "Z tego razu nie ma już nic do cofnięcia.",
  "Undo your last change": "Cofnij ostatnią zmianę",

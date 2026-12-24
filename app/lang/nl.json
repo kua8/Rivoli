@@ -1106,6 +1106,8 @@
  "Move around, then press": "Verplaatsen en indrukken",
  "See every change of {}": "Alle wijzigingen van {} bekijken",
  "Show every setting again": "Weer alle instellingen tonen",
+ "Windows updated to {} since last time, and one setting is different now.": "Windows is sinds de vorige keer bijgewerkt naar {}, en één instelling is nu anders.",
+ "Windows updated to {} since last time, and {} settings are different now.": "Windows is sinds de vorige keer bijgewerkt naar {}, en {} instellingen zijn nu anders.",
  "{} is back to {}.": "{} staat weer op {}.",
  "There's nothing left to undo from this time.": "Er is van deze keer niets meer om ongedaan te maken.",
  "Undo your last change": "Je laatste wijziging ongedaan maken",

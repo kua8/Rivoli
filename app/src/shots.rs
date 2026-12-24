@@ -449,6 +449,9 @@ fn draw_pins() {
     assert_eq!(Data::get(&ui).get_one(), "");
     view::take(&ui, Picture { entries: some, ask: Some(Ask::All(vec![1])), ..full.clone() });
     s.shot("day-ask");
+    view::take(&ui, Picture { notice: Some("Windows updated to 26300.10253 since last time, and 3 settings are different now.".into()), notice_link: "page:history", ..full.clone() });
+    s.shot("updated");
+    view::say(&ui, "", "");
     view::take(&ui, full.clone());
     view::turn(&ui, "carry");
     s.shot("carry");

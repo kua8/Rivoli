@@ -1106,6 +1106,8 @@
  "Move around, then press": "מעבר ולחיצה",
  "See every change of {}": "כל השינויים של {}",
  "Show every setting again": "להציג שוב את כל ההגדרות",
+ "Windows updated to {} since last time, and one setting is different now.": "Windows התעדכן ל-{} מאז הפעם הקודמת, והגדרה אחת שונה עכשיו.",
+ "Windows updated to {} since last time, and {} settings are different now.": "Windows התעדכן ל-{} מאז הפעם הקודמת, ו-{} הגדרות שונות עכשיו.",
  "{} is back to {}.": "{}: חזר ל-{}.",
  "There's nothing left to undo from this time.": "לא נשאר מה לבטל מהפעם הזאת.",
  "Undo your last change": "ביטול השינוי האחרון שלך",

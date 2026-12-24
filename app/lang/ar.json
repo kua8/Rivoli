@@ -1106,6 +1106,8 @@
  "Move around, then press": "التنقل ثم الضغط",
  "See every change of {}": "عرض كل تغييرات {}",
  "Show every setting again": "عرض كل الإعدادات من جديد",
+ "Windows updated to {} since last time, and one setting is different now.": "تم تحديث Windows إلى {} منذ آخر مرة، وهناك إعداد واحد مختلف الآن.",
+ "Windows updated to {} since last time, and {} settings are different now.": "تم تحديث Windows إلى {} منذ آخر مرة. عدد الإعدادات المختلفة الآن: {}.",
  "{} is back to {}.": "{}: عاد إلى {}.",
  "There's nothing left to undo from this time.": "لم يبق شيء للتراجع عنه من هذه المرة.",
  "Undo your last change": "التراجع عن آخر تغيير لك",

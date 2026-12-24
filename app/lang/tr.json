@@ -1106,6 +1106,8 @@
  "Move around, then press": "Gezin ve bas",
  "See every change of {}": "{} için tüm değişiklikleri gör",
  "Show every setting again": "Tüm ayarları yeniden göster",
+ "Windows updated to {} since last time, and one setting is different now.": "Son seferden beri Windows {} sürümüne güncellendi ve bir ayar artık farklı.",
+ "Windows updated to {} since last time, and {} settings are different now.": "Son seferden beri Windows {} sürümüne güncellendi ve {} ayar artık farklı.",
  "{} is back to {}.": "{} yeniden {} oldu.",
  "There's nothing left to undo from this time.": "Bu seferden geri alınacak bir şey kalmadı.",
  "Undo your last change": "Son değişikliğini geri al",

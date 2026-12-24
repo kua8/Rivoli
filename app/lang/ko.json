@@ -1106,6 +1106,8 @@
  "Move around, then press": "이동한 다음 누르기",
  "See every change of {}": "{}의 모든 변경 보기",
  "Show every setting again": "모든 설정 다시 보기",
+ "Windows updated to {} since last time, and one setting is different now.": "지난번 이후 Windows가 {}(으)로 업데이트되었고, 설정 하나가 달라졌습니다.",
+ "Windows updated to {} since last time, and {} settings are different now.": "지난번 이후 Windows가 {}(으)로 업데이트되었고, 설정 {}개가 달라졌습니다.",
  "{} is back to {}.": "{}: 다시 {}(으)로 돌아갔습니다.",
  "There's nothing left to undo from this time.": "이번에 바꾼 것 중 되돌릴 것이 더 없습니다.",
  "Undo your last change": "마지막 변경 실행 취소",
