@@ -1077,6 +1077,24 @@ All changes
 Made here
 From outside
 Nothing like that so far
+Settings file
+keeps your settings, or takes them to another PC.
+Save your settings, load them on another PC
+Save your settings
+Most of what you can change here. No names, passwords or apps
+Load a file
+You see what's different first. Nothing changes until you pick it
+What's different
+Each one lands in the history, so you can undo it
+Pick a file to compare it with this PC
+This PC already matches the file
+Use them all
+The ones that need admin stay in the list, to pick one by one
+{} now, {} in the file
+Saved as {}.
+Windows couldn't save the file there.
+That isn't a settings file from Rivoli.
+Some settings in the file don't fit this PC
 search:undo
 search:fix
 search:reset
@@ -1208,3 +1226,7 @@ search:screenshot
 search:account
 search:start
 search:alarms
+search:backup
+search:export
+search:import
+search:transfer

@@ -10,6 +10,7 @@ use settings::things::{Act, List, Thing};
 use settings::Control;
 use slint::{Global, Image, Model, ModelRc, SharedPixelBuffer, SharedString, VecModel};
 
+use crate::carry;
 use crate::pages::{page, Page, Row, PAGES};
 use crate::seek::{self, Near, Text};
 use crate::words::tr;
@@ -20,6 +21,10 @@ const AT_ONCE: usize = 60;
 pub const GO: &str = "page:";
 pub const RUN: &str = "run:";
 pub const FOLDER: &str = "folder";
+pub const FILE: &str = "file:";
+pub const SAVE: &str = "file:save";
+pub const LOAD: &str = "file:load";
+pub const USE_ALL: &str = "file:all";
 const DO: &str = "do:";
 const ON_HOME: usize = 4;
 const FOUND: usize = 12;
@@ -51,6 +56,7 @@ struct Kept {
     query: String,
     monitor: usize,
     more: usize,
+    file: Option<carry::File>,
     only: i32,
     lists: HashMap<String, (Vec<SharedString>, ModelRc<SharedString>)>,
     home: Rc<VecModel<Line>>,
@@ -365,6 +371,7 @@ fn about_rivoli(data: &Data) {
         info("Version", &if settings::portable() { format!("{version}, portable") } else { version.into() }, "update"),
         info("Running on", &windows, "windows"),
         button(FOLDER.into(), "History and saved looks", &own, "file", "Open"),
+        page_line(page("carry"), "Save your settings, load them on another PC"),
         page_line(page("skin"), "Eight sets of colors for this window"),
         page_line(page("about"), "Name, processor, memory, Windows version"),
     ])));
@@ -706,7 +713,7 @@ fn pin_key(key: &str) -> &str {
 }
 
 fn can_pin(key: &str) -> bool {
-    !key.is_empty() && key != FOLDER && !key.starts_with(DO)
+    !key.is_empty() && key != FOLDER && !key.starts_with(DO) && !key.starts_with(FILE)
 }
 
 fn pinned(k: &mut Kept, p: &Picture, key: &str) -> Option<Line> {
@@ -751,6 +758,53 @@ fn mark(p: &Picture, mut lines: Vec<Line>) -> Vec<Line> {
     lines
 }
 
+fn is_admin(key: &str) -> bool {
+    settings::split(key).is_some_and(|(k, _)| k.admin)
+}
+
+fn different(k: &Kept, p: &Picture) -> Vec<Line> {
+    let Some(file) = &k.file else { return vec![info("Pick a file to compare it with this PC", "", "search")] };
+    let all = carry::different(&p.values, file);
+    let mut out = vec![];
+    let quick = all.iter().filter(|d| !is_admin(&d.0.key)).count();
+    if quick > 1 {
+        let note = if quick < all.len() { "The ones that need admin stay in the list, to pick one by one" } else { "" };
+        out.push(button(USE_ALL.into(), "Use them all", note, "check", "Use"));
+    }
+    if all.is_empty() {
+        out.push(info("This PC already matches the file", "", "check"));
+    }
+    for (v, theirs) in all {
+        let theirs = settings::split(&v.key).map_or(theirs.into(), |(k, _)| (k.show)(theirs));
+        let gap = if v.id == "access" { " " } else { " \u{b7} " };
+        let name = if v.place.is_empty() { tr(v.name) } else { format!("{}{gap}{}", tr(v.name), tr(&v.place)).into() };
+        out.push(Line { name, ..button(format!("{FILE}{}", v.key), "", &format!("{} now, {theirs} in the file", v.text), icon(v.id), "Use") });
+    }
+    if carry::leaves_out(&p.values, file) {
+        out.push(info("Some settings in the file don't fit this PC", "", "about"));
+    }
+    out
+}
+
+pub fn file_text() -> String {
+    with(|k| k.picture.as_ref().map(|p| carry::write(&p.values))).unwrap_or_default()
+}
+
+pub fn compare(ui: &App, file: carry::File) {
+    with(|k| k.file = Some(file));
+    show(ui);
+}
+
+// What a press on one of the differences should set.
+pub fn from_file(key: &str) -> Vec<(String, String)> {
+    with(|k| {
+        let (Some(p), Some(file)) = (&k.picture, &k.file) else { return vec![] };
+        let all = carry::different(&p.values, file);
+        let picked = |v: &Shown| if key == USE_ALL { !is_admin(&v.key) } else { key.strip_prefix(FILE) == Some(v.key.as_str()) };
+        all.into_iter().filter(|d| picked(d.0)).map(|(v, x)| (v.key.clone(), x.to_string())).collect()
+    })
+}
+
 fn rows(k: &mut Kept, p: &Picture, rows: &[Row]) -> Vec<Line> {
     let screen = p.screens.get(k.monitor).map(|s| s.path.clone()).unwrap_or_default();
     let mut out = vec![];
@@ -779,6 +833,7 @@ fn rows(k: &mut Kept, p: &Picture, rows: &[Row]) -> Vec<Line> {
                     "themes" => "Windows themes, contrast and your saved looks",
                     "skin" => "Colors of this window",
                     "about" => "Name, processor, memory, Windows version",
+                    "carry" => "Save your settings, load them on another PC",
                     "mouse" => "Pointer speed, buttons, scrolling",
                     "keyboard" => "Key repeat, typing help, special keys",
                     _ => "",
@@ -790,6 +845,11 @@ fn rows(k: &mut Kept, p: &Picture, rows: &[Row]) -> Vec<Line> {
                 out.push(open_line(name, is.unwrap_or(note), icon, link));
             }
             Row::Run(name, note, icon, file, _) => out.push(run_line(name, note, icon, file)),
+            Row::File => out.extend([
+                button(SAVE.into(), "Save your settings", "Most of what you can change here. No names, passwords or apps", "file", "Save"),
+                button(LOAD.into(), "Load a file", "You see what's different first. Nothing changes until you pick it", "search", "Choose"),
+            ]),
+            Row::Different => out.extend(different(k, p)),
             Row::Things(list) => out.extend(things(k, *list)),
             Row::All(id) => {
                 for v in p.values.iter().filter(|v| v.id == *id) {
@@ -1405,7 +1465,7 @@ mod tests {
                     Row::Page(id) => assert!(PAGES.iter().any(|x| x.id == *id), "{id}"),
                     Row::Win(name, _, _, link, _) => assert!(link.starts_with("ms-settings:"), "{name}"),
                     Row::Set(id, _) | Row::All(id) => shown.push(*id),
-                    Row::Things(_) => {}
+                    Row::Things(_) | Row::File | Row::Different => {}
                     Row::Run(name, _, _, file, _) => assert!(win::TOOLS.contains(file), "{name}"),
                 }
             }

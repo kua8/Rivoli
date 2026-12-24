@@ -29,7 +29,7 @@ pub use win::{is_raw, plain};
 
 pub use apps::choose_app;
 pub use extra::choose_font;
-pub use region::choose_picture;
+pub use region::{choose, choose_picture, choose_where};
 pub use states::states;
 pub use watch::watch;
 pub use win::R;

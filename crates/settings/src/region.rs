@@ -189,6 +189,21 @@ pub fn choose_picture() -> Option<String> {
     choose("Pictures", "*.jpg;*.jpeg;*.png;*.bmp;*.gif;*.webp;*.heic;*.tif;*.tiff")
 }
 
+pub fn choose_where(name: &str, files: &str, called: &str) -> Option<String> {
+    unsafe {
+        let _ = CoInitializeEx(None, COINIT_APARTMENTTHREADED);
+        let d: IFileSaveDialog = CoCreateInstance(&FileSaveDialog, None, CLSCTX_ALL).ok()?;
+        let (name, spec) = (HSTRING::from(name), HSTRING::from(files));
+        let types = [Common::COMDLG_FILTERSPEC { pszName: PCWSTR(name.as_ptr()), pszSpec: PCWSTR(spec.as_ptr()) }];
+        d.SetFileTypes(&types).ok()?;
+        d.SetDefaultExtension(&HSTRING::from(files.trim_start_matches("*."))).ok()?;
+        d.SetFileName(&HSTRING::from(called)).ok()?;
+        d.Show(None).ok()?;
+        let item: IShellItem = d.GetResult().ok()?;
+        Some(text(item.GetDisplayName(SIGDN_FILESYSPATH).ok()?))
+    }
+}
+
 pub fn choose(name: &str, files: &str) -> Option<String> {
     unsafe {
         let _ = CoInitializeEx(None, COINIT_APARTMENTTHREADED);

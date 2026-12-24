@@ -24,7 +24,7 @@ component PinMark inherits Tap {
     height: 40px;
     ring: 14px;
     enabled: line.pin != 0;
-    label: Words.s(on ? "Take " + line.name + " off Home" : "Pin " + line.name + " to Home");
+    label: line.pin == 0 ? "" : Words.s(on ? "Take " + line.name + " off Home" : "Pin " + line.name + " to Home");
     if !root.hover: Mark { icon: line.icon; face: line.face; lit: line.form == Form.switch && line.on; }
     if root.hover: Rectangle {
         border-radius: 14px;

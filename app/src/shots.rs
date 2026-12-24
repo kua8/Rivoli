@@ -388,9 +388,11 @@ fn draw_languages() {
             s.settle();
         }
         view::stated(&ui, settings::states());
+        let file = crate::carry::read(br#"{"rivoli_settings":1,"settings":{"app_dark|":"off","text_size|":"125","access|webcam":"off","x|":""}}"#).unwrap();
+        view::compare(&ui, file);
         for (tag2, w, h) in [("small", 900., 600.), ("tall", 1120., 1500.)] {
             s.resize(w, h, 1.);
-            for page in if w < 1000. { vec!["home", "history", "display", "skin"] } else { vec!["display", "privacy", "taskbar", "rivoli", "accounts", "mouse", "sound", "update"] }
+            for page in if w < 1000. { vec!["home", "history", "display", "skin", "carry"] } else { vec!["display", "privacy", "taskbar", "rivoli", "accounts", "mouse", "sound", "update"] }
             {
                 view::turn(&ui, page);
                 s.shot(&format!("{tag}-{tag2}-{page}"));
@@ -433,6 +435,22 @@ fn draw_pins() {
     view::take(&ui, Picture { entries: full.entries.iter().filter(|e| e.by == history::By::Rivoli).cloned().collect(), ..full.clone() });
     s.shot("filter-none");
     view::only(&ui, 0);
+    view::turn(&ui, "carry");
+    s.shot("carry");
+    let mut file = crate::carry::read(view::file_text().as_bytes()).unwrap();
+    println!("saves {file:#?}");
+    view::compare(&ui, file.clone());
+    s.shot("carry-same");
+    for (key, x) in [("app_dark|", "off"), ("text_size|", "125"), ("taskbar_align|", "0"), ("dev_mode|", "off"), ("access|webcam", "off"), ("accent|", "e81123"), ("nothing|", "1")] {
+        file.insert(key.into(), x.into());
+    }
+    view::compare(&ui, file);
+    s.resize(1120., 1000., 1.);
+    s.shot("carry-different");
+    let all = view::from_file(view::USE_ALL);
+    assert!(all.len() >= 4 && !all.iter().any(|x| x.0 == "dev_mode|"), "{all:?}");
+    assert_eq!(view::from_file("file:dev_mode|"), [("dev_mode|".to_string(), "off".to_string())]);
+    assert!(view::from_file("file:nothing|").is_empty());
     s.resize(1120., 1500., 1.);
     let screen = format!("resolution|{}", full.screens[0].path);
     let pins = ["volume|", "dark", "page:mouse", "ms-settings:family-group", "run:osk.exe", &screen, "gone|"].map(String::from).to_vec();

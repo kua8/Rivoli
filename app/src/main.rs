@@ -1,5 +1,6 @@
 #![cfg_attr(not(test), windows_subsystem = "windows")]
 
+mod carry;
 mod lines;
 mod looks;
 mod pages;
@@ -145,6 +146,33 @@ fn visit(ui: &App, id: &str) {
     }
 }
 
+fn save_file(ui: &App) {
+    let (weak, text, kind) = (ui.as_weak(), view::file_text(), words::tr("Settings file"));
+    std::thread::spawn(move || {
+        let Some(path) = settings::choose_where(&kind, "*.json", carry::NAME) else { return };
+        let done = std::fs::write(&path, text);
+        let _ = weak.upgrade_in_event_loop(move |ui| match done {
+            Ok(()) => view::say(&ui, &format!("Saved as {}.", std::path::Path::new(&path).file_name().unwrap_or_default().to_string_lossy()), ""),
+            Err(e) => {
+                work::log_problem(&folder(), "saving a settings file", &e.to_string());
+                view::say(&ui, "Windows couldn't save the file there.", "");
+            }
+        });
+    });
+}
+
+fn load_file(ui: &App) {
+    let (weak, kind) = (ui.as_weak(), words::tr("Settings file"));
+    std::thread::spawn(move || {
+        let Some(path) = settings::choose(&kind, "*.json") else { return };
+        let file = carry::open(std::path::Path::new(&path));
+        let _ = weak.upgrade_in_event_loop(move |ui| match file {
+            Some(f) => view::compare(&ui, f),
+            None => view::say(&ui, "That isn't a settings file from Rivoli.", ""),
+        });
+    });
+}
+
 const WINDOW: &str = "window.json";
 
 fn place(ui: &App) {
@@ -242,6 +270,12 @@ fn connect(ui: &App, tell: Sender<Do>) {
                 view::say(&ui, "That folder isn't there yet.", "");
             }
             return;
+        }
+        match key.as_str() {
+            view::SAVE => return save_file(&ui),
+            view::LOAD => return load_file(&ui),
+            k if k.starts_with(view::FILE) => return s(Do::Set(view::from_file(k))),
+            _ => {}
         }
         if let Some((list, thing)) = view::list_of(&key) {
             let Some(thing) = thing else { return load(&ui, list) };

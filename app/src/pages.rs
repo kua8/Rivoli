@@ -7,6 +7,8 @@ pub enum Row {
     Run(&'static str, &'static str, &'static str, &'static str, &'static str),
     Page(&'static str),
     Win(&'static str, &'static str, &'static str, &'static str, &'static str),
+    File,
+    Different,
 }
 use Row::*;
 
@@ -460,6 +462,7 @@ pub static PAGES: &[Page] = &[
                     Win("Email & accounts", "", "text", "ms-settings:emailandaccounts", "mail"),
                     Win("Family", "", "user", "ms-settings:family-group", "child parental"),
                     Win("Windows Backup", "", "update", "ms-settings:backup", "onedrive sync"),
+                    Page("carry"),
                     Run("Add, remove or change users", "Opens the classic window", "user", "netplwiz.exe", "add user guest password account"),
                     Win("Access work or school", "", "system", "ms-settings:workplace", "company organization"),
                 ],
@@ -786,6 +789,16 @@ pub static PAGES: &[Page] = &[
         words: "theme color colour skin appearance dark light app language",
         link: "",
         parts: &[],
+    },
+    Page {
+        id: "carry",
+        up: "rivoli",
+        icon: "file",
+        name: "Settings file",
+        rest: "keeps your settings, or takes them to another PC.",
+        words: "backup export import transfer copy restore",
+        link: "",
+        parts: &[part("", "", "", &[File]), part("history", "What's different", "Each one lands in the history, so you can undo it", &[Different])],
     },
     Page { id: "license", up: "rivoli", icon: "file", name: "License", rest: "in full, the GNU GPL version 3.", words: "gpl legal", link: "", parts: &[] },
     Page {
