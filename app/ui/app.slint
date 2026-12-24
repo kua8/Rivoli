@@ -103,6 +103,7 @@ export component App inherits Window {
             if e.modifiers.control && (e.text == "f" || e.text == "k") { root.pinning = false; root.seeking = true; return accept; }
             if e.modifiers.control && !e.modifiers.alt && e.text.to-float() >= 1 && e.text.to-float() <= 9 { root.go(Data.sides[e.text.to-float() - 1].id); return accept; }
             if e.modifiers.alt && (e.text == Key.LeftArrow || e.text == Key.RightArrow) { root.travel((e.text == Key.RightArrow) != Words.flip); return accept; }
+            if e.modifiers.control && !e.modifiers.alt && !e.modifiers.shift && e.text == "z" && !root.seeking && !find.has-focus { Data.undo-last(); return accept; }
             if e.text == Key.Escape && root.query != "" { root.clear(); keys.focus(); return accept; }
             reject
         }

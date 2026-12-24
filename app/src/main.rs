@@ -331,6 +331,10 @@ fn connect(ui: &App, tell: Sender<Do>) {
         }
     });
     let (weak, s) = (ui.as_weak(), send.clone());
+    data.on_undo_last({
+        let s = send.clone();
+        move || s(Do::UndoLast)
+    });
     data.on_undo_day(move |i| {
         let day = weak.upgrade().and_then(|ui| Data::get(&ui).get_days().row_data(i as usize));
         if let Some(day) = day {

@@ -1105,6 +1105,9 @@ Close a search or a question
 Move around, then press
 See every change of {}
 Show every setting again
+{} is back to {}.
+There's nothing left to undo from this time.
+Undo your last change
 search:undo
 search:fix
 search:reset

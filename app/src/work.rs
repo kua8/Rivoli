@@ -19,6 +19,7 @@ pub enum Do {
     Set(Vec<(String, String)>),
     Undo(i32),
     UndoAll(Vec<i32>),
+    UndoLast,
     Answer(bool),
     Prefs(Prefs),
     Pins(Vec<String>),
@@ -80,6 +81,7 @@ struct Worker<F> {
     notice: Option<String>,
     notice_link: &'static str,
     beat: i32,
+    began: i64,
     show: F,
 }
 
@@ -157,6 +159,11 @@ pub fn all_back<'a>(entries: &[Entry], ids: &[i32], now: impl Fn(&str) -> Option
         }
     }
     out.into_iter().filter(|(b, last)| now(&b.key) == Some(last) && b.want != **last).map(|b| b.0).collect()
+}
+
+// The newest change made here since Rivoli opened that is still in place.
+fn last_made(entries: &[Entry], began: i64, now: impl Fn(&str) -> Option<String>) -> Option<&Entry> {
+    entries.iter().rev().find(|e| e.by == By::Rivoli && !e.undone && e.at >= began && now(&e.key).as_ref() == Some(&e.new))
 }
 
 fn wait_for(key: &str, want: &str) -> Result<String, String> {
@@ -391,6 +398,17 @@ impl<F: Fn(Picture)> Worker<F> {
         }
     }
 
+    fn undo_last(&mut self) {
+        let Some(e) = last_made(self.store.entries(), self.began, |key| settings::read_one(key).ok()).cloned() else {
+            self.notice = Some("There's nothing left to undo from this time.".into());
+            return;
+        };
+        self.undo(e.id, false);
+        if self.ask.is_none() && self.notice.is_none() && self.store.entry(e.id).is_some_and(|e| e.undone) {
+            self.notice = Some(format!("{} is back to {}.", e.name, e.old_text));
+        }
+    }
+
     fn undo_all(&mut self, ids: &[i32]) {
         self.read(false);
         let all = all_back(self.store.entries(), ids, |key| self.values.iter().find(|v| v.key == key).map(|v| v.value.as_str()));
@@ -486,6 +504,12 @@ impl<F: Fn(Picture)> Worker<F> {
                     }
                     self.send();
                 }
+                Some(Do::UndoLast) => {
+                    if self.trying.is_none() && self.ask.is_none() {
+                        self.undo_last();
+                    }
+                    self.send();
+                }
                 Some(Do::UndoAll(ids)) => {
                     if self.trying.is_none() {
                         self.ask = Some(Ask::All(ids));
@@ -560,6 +584,7 @@ pub fn start(dir: PathBuf, inbox: Receiver<Do>, tell: Sender<Do>, show: impl Fn(
             notice: None,
             notice_link: "",
             beat: 0,
+            began: now(),
             show,
         };
         w.store.fold(slides);
@@ -577,6 +602,28 @@ pub fn start(dir: PathBuf, inbox: Receiver<Do>, tell: Sender<Do>, show: impl Fn(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn undoes_only_what_was_made_here_and_now() {
+        let made = |id, by, at, new: &str, undone| Entry {
+            id,
+            at,
+            by,
+            key: format!("k{id}|"),
+            name: String::new(),
+            place: String::new(),
+            old: "a".into(),
+            new: new.into(),
+            old_text: String::new(),
+            new_text: String::new(),
+            undone,
+        };
+        let now = |_: &str| Some("b".to_string());
+        let mut all = vec![made(1, By::Rivoli, 5, "b", false), made(2, By::Rivoli, 11, "b", false), made(3, By::Rivoli, 12, "c", false), made(4, By::Rivoli, 13, "b", true), made(5, By::Outside, 14, "b", false)];
+        assert_eq!(last_made(&all, 10, now).map(|e| e.id), Some(2));
+        all[1].undone = true;
+        assert_eq!(last_made(&all, 10, now), None);
+    }
 
     #[test]
     fn undoes_a_day_at_once() {

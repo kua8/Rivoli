@@ -505,7 +505,19 @@ fn draw_seek() {
     };
     s.resize(1120., 760., 1.);
     view::turn(&ui, "mouse");
+    let undone = std::rc::Rc::new(std::cell::Cell::new(0));
+    let n = undone.clone();
+    Data::get(&ui).on_undo_last(move || n.set(n.get() + 1));
+    let undo = |s: &Stage| {
+        s.window.dispatch_event(WindowEvent::KeyPressed { text: ctrl.clone() });
+        s.keys("z");
+        s.window.dispatch_event(WindowEvent::KeyReleased { text: ctrl.clone() });
+    };
+    undo(&s);
+    assert_eq!(undone.get(), 1);
     ask(&s, "");
+    undo(&s);
+    assert_eq!(undone.get(), 1);
     s.shot("seek-empty");
     s.keys("screen too yellow");
     s.shot("seek-yellow");

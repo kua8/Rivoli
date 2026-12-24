@@ -383,6 +383,7 @@ fn about_rivoli(data: &Data) {
         key("Find a setting", "", &find, "search"),
         key("Go back or forward", "A mouse's side buttons do this too", "Alt \u{2190}  Alt \u{2192}", "mouse"),
         key("Open a page from the sidebar", "", &format!("{ctrl}1 \u{2013} 9"), "apps"),
+        key("Undo your last change", "", &format!("{ctrl}Z"), "history"),
         key("Close a search or a question", "", "Esc", "cross"),
         key("Move around, then press", "", "Tab, Enter", "pointer"),
     ])));
