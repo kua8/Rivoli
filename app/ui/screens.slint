@@ -407,7 +407,9 @@ export component Page inherits Scroller {
             }
         }
     }
-    for g in Data.groups: Tray { icon: g.icon; title: g.title; note: g.note; Lines { lines: g.lines; } }
+    for g in Data.groups: VerticalLayout {
+        if g.lines.length > 0: Tray { icon: g.icon; title: g.title; note: g.note; Lines { lines: g.lines; } }
+    }
 }
 
 component Option {

@@ -774,7 +774,7 @@ fn is_admin(key: &str) -> bool {
 }
 
 fn different(k: &Kept, p: &Picture) -> Vec<Line> {
-    let Some(file) = &k.file else { return vec![info("Pick a file to compare it with this PC", "", "search")] };
+    let Some(file) = &k.file else { return vec![] };
     let all = carry::different(&p.values, file);
     let mut out = vec![];
     let quick = all.iter().filter(|d| !is_admin(&d.0.key)).count();
@@ -876,7 +876,7 @@ fn rows(k: &mut Kept, p: &Picture, rows: &[Row]) -> Vec<Line> {
             }
         }
     }
-    if out.is_empty() {
+    if out.is_empty() && !matches!(rows.first(), Some(Row::Different)) {
         out.push(match rows.first() {
             Some(Row::Set("microphone", _)) => info("No microphone is plugged in", "", "mic"),
             Some(Row::Set("pad_speed", _)) => info("No touchpad on this PC", "", "mouse"),
@@ -1064,7 +1064,9 @@ pub fn show(ui: &App) {
         let one = k.one.as_ref().and_then(|o| p.entries.iter().rev().find(|e| e.key == *o));
         data.set_one(one.map(|e| tr(&e.name)).unwrap_or_default());
         data.set_any(!p.entries.is_empty());
-        let (lead, rest) = match p.entries.len() {
+        // Counts what the list below shows, unless that is nothing.
+        let listed = data.get_days().iter().map(|d| d.items.row_count()).sum::<usize>() + older;
+        let (lead, rest) = match if listed > 0 { listed } else { p.entries.len() } {
             0 => ("No changes yet,".into(), "they'll be listed here by day."),
             n if words::english() => (format!("{} so far,", count(n, "change", "changes")), "each with what it was before."),
             n => (format!("{n} changes so far,"), "each with what it was before."),

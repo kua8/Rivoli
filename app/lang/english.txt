@@ -1086,7 +1086,6 @@ Load a file
 You see what's different first. Nothing changes until you pick it
 What's different
 Each one lands in the history, so you can undo it
-Pick a file to compare it with this PC
 This PC already matches the file
 Use them all
 The ones that need admin stay in the list, to pick one by one
