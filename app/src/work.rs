@@ -11,6 +11,7 @@ use settings::{Control, Value};
 const TRY_FOR: Duration = Duration::from_secs(15);
 const SETTLE: Duration = Duration::from_millis(700);
 const LONGEST: Duration = Duration::from_secs(4);
+const JUST_NOW: i64 = 3;
 const GLANCE: Duration = Duration::from_millis(40);
 
 pub enum Do {
@@ -224,6 +225,15 @@ fn put_back(t: &Trial, was_saved: bool) -> Result<(), String> {
     change(&t.key, &t.old)
 }
 
+// What a setting is now. A change from a moment ago gets the time to show up first.
+fn now_at(e: &Entry) -> Result<String, String> {
+    if (0..=JUST_NOW).contains(&(now() - e.at)) {
+        wait_for(&e.key, &e.new)
+    } else {
+        settings::read_one(&e.key)
+    }
+}
+
 impl<F: Fn(Picture)> Worker<F> {
     fn problem(&mut self, what: &str, e: &str) {
         log_problem(&self.dir, what, e);
@@ -402,7 +412,7 @@ impl<F: Fn(Picture)> Worker<F> {
 
     fn undo(&mut self, id: i32, sure: bool) {
         let Some(e) = self.store.entry(id).cloned() else { return };
-        match settings::read_one(&e.key) {
+        match now_at(&e) {
             Err(why) => {
                 if let Some((kind, _)) = settings::split(&e.key) {
                     self.tell(kind, format!("{} can't be put back.", e.name), &why);
@@ -422,6 +432,9 @@ impl<F: Fn(Picture)> Worker<F> {
     }
 
     fn undo_last(&mut self) {
+        if let Some(e) = self.store.entries().iter().rev().find(|e| e.by == By::Rivoli && !e.undone && e.at >= self.began) {
+            let _ = now_at(e);
+        }
         let Some(e) = last_made(self.store.entries(), self.began, |key| settings::read_one(key).ok()).cloned() else {
             self.notice = Some("There's nothing left to undo from this time.".into());
             return;
@@ -830,6 +843,34 @@ mod tests {
         w.undo_all(&[2]);
         assert!(!w.store.entry(2).unwrap().undone, "it had moved on since");
         let _ = std::fs::remove_dir_all(&w.dir);
+    }
+
+    // Right after a change, Windows can still show something else for a moment, as it does with a background picture.
+    fn undone_too_soon(name: &str, how: Do) {
+        let _one = ONE.lock();
+        let _p = Pretend::new();
+        let mut w = worker(name);
+        let key = "access|webcam";
+        settings::write(key, "on").unwrap();
+        w.read_kind("access");
+        remember(&mut w);
+        send(&mut w, vec![Do::Set(vec![(key.into(), "off".into())])]);
+        settings::write(key, "on").unwrap();
+        let soon = std::thread::spawn(move || {
+            std::thread::sleep(Duration::from_millis(300));
+            settings::write(key, "off").unwrap();
+        });
+        send(&mut w, vec![how]);
+        soon.join().unwrap();
+        assert!(w.store.entry(1).unwrap().undone && w.ask.is_none());
+        assert_eq!(settings::read_one(key).unwrap(), "on");
+        let _ = std::fs::remove_dir_all(&w.dir);
+    }
+
+    #[test]
+    fn an_undo_waits_until_the_change_is_there() {
+        undone_too_soon("soon", Do::Undo(1));
+        undone_too_soon("soon-last", Do::UndoLast);
     }
 
     #[test]

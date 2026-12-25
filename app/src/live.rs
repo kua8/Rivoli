@@ -247,6 +247,9 @@ fn quiet_settings_go_out_and_back() {
         let back = settings::read_one(&v.key).as_ref() == Ok(&v.value);
         if !went || !back || l.last.entries.len() != n + 1 {
             println!("{}: went {went}, back {back}, {} entries, {why:?} {:?}", v.id, l.last.entries.len() - n, l.last.notice);
+            if let Some(Ask::Again { now, .. }) = &l.last.ask {
+                println!("   asks first, because it is {now:?} now");
+            }
             for e in &l.last.entries[n..] {
                 println!("   {:?} {} {} -> {} undone {}", e.by, e.key, e.old, e.new, e.undone);
             }
