@@ -9,11 +9,14 @@ pub const KEYS: [&str; 2] = [STATE, PLAN];
 const LINK: &str = "ms-settings:nightlight";
 
 const START: [u8; 10] = [0x43, 0x42, 1, 0, 0x0a, 2, 1, 0, 0x2a, 6];
+// How a new Windows has it, before night light was ever used.
+const UNUSED: [u8; 13] = [0x43, 0x42, 1, 0, 0x0a, 2, 1, 0, 0x2a, 0x2a, 0, 0, 0];
 const MIDDLE: [u8; 3] = [0x2a, 0x2b, 0x0e];
 const INNER: [u8; 4] = [0x43, 0x42, 1, 0];
 const COLDEST: i32 = 6500;
 const WARMEST: i32 = 1200;
-const NORMAL: i32 = 4832;
+// Where the Windows slider stands until someone moves it.
+const NORMAL: i32 = 48;
 const HOURS: [(&str, &str); 5] =
     [("off", "Only by hand"), ("sun", "Sunset to sunrise"), ("20-7", "8 in the evening to 7"), ("21-7", "9 in the evening to 7"), ("22-7", "10 in the evening to 7")];
 
@@ -44,6 +47,9 @@ fn put_varint(out: &mut Vec<u8>, mut v: u64) {
 
 // When it was written, and what is inside.
 fn open_up(b: &[u8]) -> R<(u64, Vec<u8>)> {
+    if b == UNUSED {
+        return Ok((0, [&INNER[..], &[0]].concat()));
+    }
     if !b.starts_with(&START) {
         return Err(odd_blob());
     }
@@ -103,6 +109,10 @@ fn switched(inside: &[u8], on: bool, ticks: u64) -> R<Vec<u8>> {
         out.extend(&rest[..5]);
         put_varint(&mut out, ticks);
         out.extend(&rest[at..]);
+    } else if rest == [0] {
+        out.extend([0xd0, 0x0a, 2, 0xc6, 0x14]);
+        put_varint(&mut out, ticks);
+        out.push(0);
     } else {
         out.extend(rest);
     }
@@ -115,7 +125,7 @@ struct Plan {
     by_hours: bool,
     from: (u8, u8),
     to: (u8, u8),
-    warmth: i32,
+    warmth: Option<i32>,
     sunset: (u8, u8),
     sunrise: (u8, u8),
 }
@@ -147,7 +157,7 @@ fn put_clock(out: &mut Vec<u8>, id: u8, t: (u8, u8)) {
 }
 
 fn read_plan(inside: &[u8]) -> R<Plan> {
-    let mut p = Plan { by_itself: false, by_hours: false, from: (0, 0), to: (0, 0), warmth: NORMAL, sunset: (0, 0), sunrise: (0, 0) };
+    let mut p = Plan { by_itself: false, by_hours: false, from: (0, 0), to: (0, 0), warmth: None, sunset: (0, 0), sunrise: (0, 0) };
     let mut at = 4;
     loop {
         let kind = *inside.get(at).ok_or_else(odd_blob)?;
@@ -173,7 +183,7 @@ fn read_plan(inside: &[u8]) -> R<Plan> {
             (0xca, 0x3c) => p.sunrise = clock(inside, &mut at)?,
             (0xcf, 0x28) => {
                 let v = varint(inside, &mut at)?;
-                p.warmth = (v >> 1) as i32 ^ -((v & 1) as i32);
+                p.warmth = Some((v >> 1) as i32 ^ -((v & 1) as i32));
             }
             _ => return Err(odd_blob()),
         }
@@ -190,9 +200,9 @@ fn write_plan(p: &Plan) -> Vec<u8> {
     }
     put_clock(&mut out, 0x14, p.from);
     put_clock(&mut out, 0x1e, p.to);
-    if p.warmth != NORMAL {
+    if let Some(k) = p.warmth {
         out.extend([0xcf, 0x28]);
-        put_varint(&mut out, ((p.warmth << 1) ^ (p.warmth >> 31)) as u64);
+        put_varint(&mut out, ((k << 1) ^ (k >> 31)) as u64);
     }
     put_clock(&mut out, 0x32, p.sunset);
     put_clock(&mut out, 0x3c, p.sunrise);
@@ -250,7 +260,8 @@ fn show_hours(v: &str) -> String {
     HOURS.iter().find(|h| h.0 == v).map_or_else(|| v.replace('-', " to "), |h| h.1.into())
 }
 
-fn strength(k: i32) -> i32 {
+fn strength(k: Option<i32>) -> i32 {
+    let Some(k) = k else { return NORMAL };
     ((COLDEST - k) as f32 * 100. / (COLDEST - WARMEST) as f32).round().clamp(0., 100.) as i32
 }
 
@@ -268,7 +279,7 @@ pub const KINDS: &[Kind] = &[
         || one(strength(plan()?.warmth).to_string()),
         |_, v| {
             let v = num(v)?.min(100) as i32;
-            change(|p| p.warmth = COLDEST - (v as f32 * (COLDEST - WARMEST) as f32 / 100.).round() as i32)
+            change(|p| p.warmth = Some(COLDEST - (v as f32 * (COLDEST - WARMEST) as f32 / 100.).round() as i32))
         },
         percent,
         slide::<0, 100>
@@ -303,10 +314,24 @@ mod tests {
         let saved = hex("434201000A0201002A0698C6E1D6062A2B0E1543420100CA140E1500CA1E0E0700CA3200CA3C0000000000");
         let (when, inside) = open_up(&saved).unwrap();
         let p = read_plan(&inside).unwrap();
-        assert_eq!((p.from, p.to, hours(&p).as_str(), strength(p.warmth)), ((21, 0), (7, 0), "off", 31));
+        assert_eq!((p.from, p.to, hours(&p).as_str(), strength(p.warmth)), ((21, 0), (7, 0), "off", 48));
         assert_eq!(close_up(when, &write_plan(&p)), saved);
-        let all = Plan { by_itself: true, by_hours: true, from: (22, 30), to: (0, 0), warmth: 1200, sunset: (16, 5), sunrise: (8, 0) };
+        let all = Plan { by_itself: true, by_hours: true, from: (22, 30), to: (0, 0), warmth: Some(4832), sunset: (16, 5), sunrise: (8, 0) };
         assert_eq!(read_plan(&write_plan(&all)).unwrap(), all);
         assert!(open_up(&saved[..20]).is_err());
+    }
+
+    #[test]
+    fn a_new_windows_has_it_off() {
+        let (when, inside) = open_up(&hex("434201000A0201002A2A000000")).unwrap();
+        assert!(when == 0 && !inside[4..].starts_with(&ON));
+        let p = read_plan(&inside).unwrap();
+        assert_eq!((hours(&p).as_str(), strength(p.warmth)), ("off", 48));
+        // Switched on and off again, it looks like what Windows itself writes.
+        let ticks = 134_111_442_078_010_368;
+        let on = switched(&inside, true, ticks).unwrap();
+        assert!(on[4..].starts_with(&ON));
+        let (_, theirs) = open_up(&hex("434201000A0201002A06F8B88CD9062A2B0E1343420100D00A02C6148098EC85BEB6E3EE0100000000")).unwrap();
+        assert_eq!(switched(&on, false, ticks).unwrap(), switched(&theirs, false, ticks).unwrap());
     }
 }
