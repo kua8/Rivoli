@@ -76,6 +76,8 @@ struct Worker<F> {
     values: Vec<Value>,
     held: HashSet<String>,
     trying: Option<Trying>,
+    // The two halves of dark mode, when one press changed both.
+    pairs: Vec<[i32; 2]>,
     ask: Option<Ask>,
     again: Option<i32>,
     notice: Option<String>,
@@ -312,6 +314,7 @@ impl<F: Fn(Picture)> Worker<F> {
         let old = match settings::read_one(key) {
             Ok(v) => v,
             Err(e) => {
+                self.held.remove(key);
                 self.tell(kind, format!("{} wasn't changed.", kind.name), &e);
                 return;
             }
@@ -362,7 +365,14 @@ impl<F: Fn(Picture)> Worker<F> {
             let seen: Vec<Seen> = self.values.iter().filter(|v| v.key == size).map(seen).collect();
             self.store.accept(seen);
         }
-        self.log(By::Rivoli, |k| related(k, &key));
+        if key.starts_with("main_screen|") {
+            // The other screens are placed around the main one, so they move along with it.
+            let seen: Vec<Seen> = self.values.iter().filter(|v| v.key.starts_with("position|")).map(seen).collect();
+            self.store.accept(seen);
+        }
+        // What came along goes first, so the last change is the one that was asked for.
+        self.log(By::Rivoli, |k| k != key && related(k, &key));
+        self.log(By::Rivoli, |k| k == key);
     }
 
     fn finish(&mut self, keep: bool) {
@@ -417,13 +427,42 @@ impl<F: Fn(Picture)> Worker<F> {
             return;
         };
         self.undo(e.id, false);
+        let other = self.pairs.iter().find(|p| p.contains(&e.id)).map(|p| if p[0] == e.id { p[1] } else { p[0] });
+        let other = other.and_then(|id| self.store.entry(id)).filter(|o| !o.undone && settings::read_one(&o.key).as_ref() == Ok(&o.new)).map(|o| o.id);
+        if let Some(id) = other {
+            self.undo(id, false);
+        }
         if self.ask.is_none() && self.notice.is_none() && self.store.entry(e.id).is_some_and(|e| e.undone) {
-            self.notice = Some(format!("{} is back to {}.", e.name, e.old_text));
+            let name = if other.is_some() { "Dark mode" } else { &e.name };
+            self.notice = Some(format!("{name} is back to {}.", e.old_text));
+        }
+    }
+
+    fn set_all(&mut self, all: Vec<(String, String)>) {
+        let dark = all.len() == 2 && all.iter().all(|s| ["app_dark|", "system_dark|"].contains(&s.0.as_str()));
+        let before = self.store.entries().iter().map(|e| e.id).max().unwrap_or(0);
+        for (key, value) in all {
+            if self.trying.is_none() {
+                self.set(&key, &value, None);
+            }
+        }
+        let new: Vec<i32> = self.store.entries().iter().map(|e| e.id).filter(|id| *id > before).collect();
+        if let (true, Ok(pair)) = (dark, new.try_into()) {
+            self.pairs.push(pair);
+        }
+    }
+
+    // While a change is being tried, the rest is still settling and may all go back.
+    fn log_others(&mut self) {
+        if self.trying.is_none() {
+            self.log(By::Outside, |_| true);
         }
     }
 
     fn undo_all(&mut self, ids: &[i32]) {
         self.read(false);
+        let slow: HashSet<&str> = self.store.entries().iter().filter(|e| ids.contains(&e.id)).filter_map(|e| settings::split(&e.key)).filter(|(k, _)| k.slow).map(|(k, _)| k.id).collect();
+        self.read_these(|k| slow.contains(k.id));
         let all = all_back(self.store.entries(), ids, |key| self.values.iter().find(|v| v.key == key).map(|v| v.value.as_str()));
         for b in all {
             self.set(&b.key, &b.want, b.ids.last().copied());
@@ -521,11 +560,7 @@ impl<F: Fn(Picture)> Worker<F> {
                     }
                 }
                 Some(Do::Set(all)) => {
-                    for (key, value) in all {
-                        if self.trying.is_none() {
-                            self.set(&key, &value, None);
-                        }
-                    }
+                    self.set_all(all);
                     self.send();
                 }
                 Some(Do::Undo(id)) => {
@@ -548,6 +583,7 @@ impl<F: Fn(Picture)> Worker<F> {
                 }
                 Some(Do::Answer(yes)) => {
                     self.answer(yes);
+                    quiet.get_or_insert(Instant::now() + SETTLE);
                     self.send();
                 }
                 Some(Do::Prefs(p)) => {
@@ -561,7 +597,9 @@ impl<F: Fn(Picture)> Worker<F> {
                     self.send();
                 }
                 Some(Do::Clear) => {
-                    self.ask = Some(Ask::Clear);
+                    if self.trying.is_none() {
+                        self.ask = Some(Ask::Clear);
+                    }
                     self.send();
                 }
                 Some(Do::Look(screens)) => {
@@ -569,7 +607,7 @@ impl<F: Fn(Picture)> Worker<F> {
                     if screens {
                         self.read_kind("brightness");
                     }
-                    self.log(By::Outside, |_| true);
+                    self.log_others();
                     self.send();
                 }
                 Some(Do::Stop(done)) => {
@@ -582,6 +620,7 @@ impl<F: Fn(Picture)> Worker<F> {
             let t = Instant::now();
             if self.trying.as_ref().is_some_and(|x| x.until <= t) {
                 self.finish(false);
+                quiet.get_or_insert(t + SETTLE);
                 self.send();
             }
             if glance.is_some_and(|g| g <= t) {
@@ -593,7 +632,7 @@ impl<F: Fn(Picture)> Worker<F> {
                 (quiet, first) = (None, None);
                 self.read(false);
                 self.read_lists();
-                self.log(By::Outside, |_| true);
+                self.log_others();
                 self.send();
             }
         }
@@ -609,6 +648,7 @@ pub fn start(dir: PathBuf, inbox: Receiver<Do>, tell: Sender<Do>, show: impl Fn(
             values: vec![],
             held: HashSet::new(),
             trying: None,
+            pairs: vec![],
             ask: None,
             again: None,
             notice: None,
@@ -697,5 +737,154 @@ mod tests {
         let mixed = [made(1, "volume|x", "20", "30", false), made(2, "tips|", "on", "off", false)];
         assert_eq!(listed(&mixed, false).iter().map(|e| e.id).collect::<Vec<_>>(), [2]);
         assert_eq!(listed(&mixed, true).len(), 2);
+    }
+
+    use std::sync::mpsc::channel;
+    use std::sync::Mutex;
+    use windows::core::{HSTRING, PCWSTR};
+    use windows::Win32::System::Registry::*;
+
+    static ONE: Mutex<()> = Mutex::new(());
+    const DARK: [&str; 2] = ["app_dark|", "system_dark|"];
+
+    // Points this process at an empty registry, so nothing here reaches the real settings.
+    struct Pretend(HKEY, HSTRING);
+
+    impl Pretend {
+        fn new() -> Pretend {
+            let (mut k, at) = (HKEY::default(), HSTRING::from(format!(r"Software\Rivoli-test-{}", std::process::id())));
+            unsafe {
+                RegCreateKeyExW(HKEY_CURRENT_USER, &at, None, None, REG_OPTION_NON_VOLATILE, KEY_ALL_ACCESS, None, &mut k, None).ok().unwrap();
+                RegOverridePredefKey(HKEY_CURRENT_USER, Some(k)).ok().unwrap();
+            }
+            let p = Pretend(k, at);
+            assert!(settings::read_one("app_dark|").is_err(), "still the real registry");
+            p
+        }
+    }
+
+    impl Drop for Pretend {
+        fn drop(&mut self) {
+            unsafe {
+                let _ = RegOverridePredefKey(HKEY_CURRENT_USER, None);
+                let _ = RegDeleteTreeW(self.0, PCWSTR::null());
+                let _ = RegCloseKey(self.0);
+                let _ = RegDeleteKeyW(HKEY_CURRENT_USER, &self.1);
+            }
+        }
+    }
+
+    fn worker(name: &str) -> Worker<impl Fn(Picture)> {
+        settings::start_thread();
+        let dir = std::env::temp_dir().join(format!("rivoli-work-{name}-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        let store = Store::open(dir.clone());
+        Worker { dir, store, values: vec![], held: HashSet::new(), trying: None, pairs: vec![], ask: None, again: None, notice: None, notice_link: "", beat: 0, began: now(), show: |_| {} }
+    }
+
+    fn send<F: Fn(Picture)>(w: &mut Worker<F>, all: Vec<Do>) {
+        let (tell, inbox) = channel();
+        all.into_iter().for_each(|d| tell.send(d).unwrap());
+        drop(tell);
+        w.run(inbox);
+    }
+
+    fn value(key: &str, value: &str) -> Value {
+        Value { kind: settings::split(key).unwrap().0, key: key.into(), place: String::new(), value: value.into() }
+    }
+
+    fn remember<F: Fn(Picture)>(w: &mut Worker<F>) {
+        let all = w.values.iter().map(seen).collect();
+        w.store.accept(all);
+    }
+
+    #[test]
+    fn one_press_undoes_all_of_dark_mode() {
+        let _one = ONE.lock();
+        let _p = Pretend::new();
+        let mut w = worker("dark");
+        DARK.iter().for_each(|k| settings::write(k, "off").unwrap());
+        w.read(false);
+        remember(&mut w);
+        send(&mut w, vec![Do::Set(DARK.map(|k| (k.into(), "on".into())).to_vec())]);
+        assert_eq!(DARK.map(|k| settings::read_one(k).unwrap()), ["on", "on"]);
+        send(&mut w, vec![Do::UndoLast]);
+        assert_eq!(DARK.map(|k| settings::read_one(k).unwrap()), ["off", "off"]);
+        assert!(w.store.entries().len() == 2 && w.store.entries().iter().all(|e| e.undone));
+        let _ = std::fs::remove_dir_all(&w.dir);
+    }
+
+    #[test]
+    fn undoing_a_day_leaves_newer_changes_alone() {
+        let _one = ONE.lock();
+        let _p = Pretend::new();
+        let mut w = worker("stale");
+        let key = "access|webcam";
+        settings::write(key, "on").unwrap();
+        w.read_kind("access");
+        remember(&mut w);
+        for v in ["off", "on"] {
+            send(&mut w, vec![Do::Set(vec![(key.into(), v.into())])]);
+        }
+        settings::write(key, "off").unwrap();
+        w.undo_all(&[2]);
+        assert!(!w.store.entry(2).unwrap().undone, "it had moved on since");
+        let _ = std::fs::remove_dir_all(&w.dir);
+    }
+
+    #[test]
+    fn a_slider_that_went_away_is_let_go() {
+        let _one = ONE.lock();
+        let mut w = worker("held");
+        let key = "refresh_rate|nowhere";
+        send(&mut w, vec![Do::Slide(key.into(), "60".into())]);
+        send(&mut w, vec![Do::Set(vec![(key.into(), "60".into())])]);
+        assert!(w.held.is_empty());
+        let _ = std::fs::remove_dir_all(&w.dir);
+    }
+
+    #[test]
+    fn a_new_size_is_undone_before_the_rate_that_came_with_it() {
+        let _one = ONE.lock();
+        let mut w = worker("order");
+        w.values = vec![value("resolution|x", "2x2"), value("refresh_rate|x", "144")];
+        remember(&mut w);
+        w.values = vec![value("resolution|x", "4x4"), value("refresh_rate|x", "60")];
+        w.settle("resolution|x", None);
+        assert_eq!(w.store.entries().last().unwrap().key, "resolution|x");
+        let _ = std::fs::remove_dir_all(&w.dir);
+    }
+
+    fn trying(name: &str) -> Worker<impl Fn(Picture)> {
+        let mut w = worker(name);
+        w.values = vec![value("position|x", "left")];
+        remember(&mut w);
+        w.values = vec![value("position|x", "right")];
+        let trial = Trial { key: "main_screen|".into(), old: "a".into(), new: "b".into() };
+        w.trying = Some(Trying { trial, until: Instant::now() + Duration::from_secs(600), was_saved: true, undo: None });
+        w.ask = Some(Ask::Keep { name: String::new(), text: String::new() });
+        w
+    }
+
+    #[test]
+    fn no_other_question_replaces_the_one_about_a_screen() {
+        let _one = ONE.lock();
+        let mut w = trying("clear");
+        send(&mut w, vec![Do::Clear]);
+        assert!(matches!(w.ask, Some(Ask::Keep { .. })));
+        let _ = std::fs::remove_dir_all(&w.dir);
+    }
+
+    #[test]
+    fn screens_that_move_along_are_not_blamed_on_another_app() {
+        let _one = ONE.lock();
+        let mut w = trying("moved");
+        send(&mut w, vec![Do::Look(false)]);
+        assert!(w.store.entries().iter().all(|e| !e.key.starts_with("position|")));
+        w.trying = None;
+        w.settle("main_screen|", None);
+        send(&mut w, vec![Do::Look(false)]);
+        assert!(w.store.entries().iter().all(|e| !e.key.starts_with("position|")));
+        let _ = std::fs::remove_dir_all(&w.dir);
     }
 }
