@@ -1,6 +1,7 @@
 use crate::win::*;
 use crate::{kind, one, slow, Control, Kind};
 use std::sync::OnceLock;
+use std::time::{Duration, Instant};
 use windows::core::{Interface, HSTRING, PCWSTR};
 use windows::Win32::Foundation::*;
 use windows::Win32::Globalization::*;
@@ -128,8 +129,30 @@ fn no_picture(part: &str) -> R<()> {
     if pictures()?.iter().any(|s| s.part != part && !s.value.is_empty()) {
         return Err(odd("wallpaper", "another screen still has a picture"));
     }
-    let mut none = [0u16];
-    spi_set(SPI_SETDESKWALLPAPER, 0, Some(none.as_mut_ptr().cast()))
+    let off = || {
+        let mut none = [0u16];
+        spi_set(SPI_SETDESKWALLPAPER, 0, Some(none.as_mut_ptr().cast()))
+    };
+    until_it_stays(off, || Ok(pictures()?.iter().all(|s| s.value.is_empty())))
+}
+
+// Windows can still be busy with a picture from a moment ago, and puts that one up after this.
+fn until_it_stays(set: impl Fn() -> R<()>, is_set: impl Fn() -> R<bool>) -> R<()> {
+    let from = Instant::now();
+    loop {
+        set()?;
+        let mut stays = true;
+        for _ in 0..12 {
+            std::thread::sleep(Duration::from_millis(100));
+            if !is_set()? {
+                stays = false;
+                break;
+            }
+        }
+        if stays || from.elapsed() > Duration::from_secs(8) {
+            return Ok(());
+        }
+    }
 }
 
 pub const KINDS: &[Kind] = &[
@@ -228,5 +251,28 @@ pub fn choose(name: &str, files: &str) -> Option<String> {
         d.Show(None).ok()?;
         let item: IShellItem = d.GetResult().ok()?.cast().ok()?;
         Some(text(item.GetDisplayName(SIGDN_FILESYSPATH).ok()?))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::sync::{Arc, Mutex};
+
+    #[test]
+    fn a_late_picture_does_not_win() {
+        let now = Arc::new(Mutex::new("old"));
+        let late = now.clone();
+        let windows = std::thread::spawn(move || {
+            std::thread::sleep(Duration::from_millis(500));
+            *late.lock().unwrap() = "old";
+        });
+        let set = || {
+            *now.lock().unwrap() = "";
+            Ok(())
+        };
+        until_it_stays(set, || Ok(now.lock().unwrap().is_empty())).unwrap();
+        windows.join().unwrap();
+        assert_eq!(*now.lock().unwrap(), "");
     }
 }
