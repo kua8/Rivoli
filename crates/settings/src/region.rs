@@ -10,6 +10,7 @@ use windows::Win32::System::Registry::HKEY_LOCAL_MACHINE;
 use windows::Win32::System::Threading::{GetCurrentProcess, OpenProcessToken};
 use windows::Win32::System::Time::*;
 use windows::Win32::UI::Shell::*;
+use windows::Win32::UI::WindowsAndMessaging::SPI_SETDESKWALLPAPER;
 
 pub const FORMATS: &str = r"Control Panel\International";
 const ZONES: &str = r"SOFTWARE\Microsoft\Windows NT\CurrentVersion\Time Zones";
@@ -121,6 +122,16 @@ fn pictures() -> R<Vec<crate::Spot>> {
     Ok(out)
 }
 
+// Back to a plain color.
+fn no_picture(part: &str) -> R<()> {
+    // This takes the picture off every screen. An empty SetWallpaper is for one, but Windows then puts its own picture there.
+    if pictures()?.iter().any(|s| s.part != part && !s.value.is_empty()) {
+        return Err(odd("wallpaper", "another screen still has a picture"));
+    }
+    let mut none = [0u16];
+    spi_set(SPI_SETDESKWALLPAPER, 0, Some(none.as_mut_ptr().cast()))
+}
+
 pub const KINDS: &[Kind] = &[
     slow(kind!("time_zone", "Time zone", "clock utc gmt city", "ms-settings:dateandtime", || one(wide(&zone_now()?.TimeZoneKeyName)), zone_write, zone_text, |_, _| {
         Control::Pick(zones().iter().map(|z| wide(&z.TimeZoneKeyName)).map(|k| (k.clone(), zone_text(&k))).collect())
@@ -165,6 +176,9 @@ pub const KINDS: &[Kind] = &[
         "ms-settings:personalization-background",
         pictures,
         |part, v| {
+            if v.is_empty() {
+                return no_picture(part);
+            }
             if !std::path::Path::new(v).is_file() {
                 return Err("That picture isn't there any more.".into());
             }
