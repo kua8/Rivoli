@@ -1,8 +1,8 @@
 use windows::core::{w, Interface, HSTRING, PCWSTR};
-use windows::Win32::Foundation::{CloseHandle, GetLastError, ERROR_ALREADY_EXISTS, HANDLE, HWND, LPARAM, LRESULT, POINT, SYSTEMTIME, WPARAM};
+use windows::Win32::Foundation::{CloseHandle, GetLastError, ERROR_ALREADY_EXISTS, HANDLE, HWND, LPARAM, LRESULT, POINT, RECT, SYSTEMTIME, WPARAM};
 use windows::Win32::Globalization::{GetTimeFormatEx, TIME_NOSECONDS};
 use windows::Win32::Graphics::Dwm::{DwmSetWindowAttribute, DWMWA_WINDOW_CORNER_PREFERENCE, DWMWCP_ROUND};
-use windows::Win32::Graphics::Gdi::{MonitorFromPoint, MONITOR_DEFAULTTONULL};
+use windows::Win32::Graphics::Gdi::{GetMonitorInfoW, MonitorFromPoint, MonitorFromWindow, MONITORINFO, MONITOR_DEFAULTTONEAREST, MONITOR_DEFAULTTONULL};
 use windows::Win32::System::LibraryLoader::{SetDefaultDllDirectories, LOAD_LIBRARY_SEARCH_SYSTEM32};
 use windows::Win32::System::Threading::CreateMutexW;
 use windows::Win32::Storage::EnhancedStorage::PKEY_Title;
@@ -14,7 +14,7 @@ use windows::Win32::UI::Shell::PropertiesSystem::IPropertyStore;
 use windows::Win32::UI::Shell::{DestinationList, EnumerableObjectCollection, ICustomDestinationList, IShellLinkW, ShellLink};
 use windows::Win32::UI::Shell::{DefSubclassProc, FOLDERID_UserProgramFiles, SHGetKnownFolderPath, SetWindowSubclass, ShellExecuteW, KF_FLAG_DEFAULT};
 use windows::Win32::UI::WindowsAndMessaging::{
-    FindWindowW, GetForegroundWindow, GetWindowPlacement, MessageBoxW, SendMessageTimeoutW, SetForegroundWindow, ShowWindow, MB_ICONERROR, SMTO_ABORTIFHUNG, SW_RESTORE, SW_SHOWNORMAL, WINDOWPLACEMENT, WM_APPCOMMAND, WM_COPYDATA,
+    FindWindowW, GetForegroundWindow, GetWindowPlacement, GetWindowRect, IsIconic, IsZoomed, MessageBoxW, SendMessageTimeoutW, SetForegroundWindow, ShowWindow, MB_ICONERROR, SMTO_ABORTIFHUNG, SW_RESTORE, SW_SHOWNORMAL, WINDOWPLACEMENT, WM_APPCOMMAND, WM_COPYDATA,
     WM_XBUTTONDBLCLK, WM_XBUTTONDOWN, WM_XBUTTONUP,
 };
 
@@ -142,9 +142,22 @@ pub fn menu(items: &[(String, &str)]) -> windows::core::Result<()> {
 
 // Where the window is when it isn't filling the screen.
 pub fn frame(hwnd: isize) -> Option<[i32; 4]> {
-    let mut p = WINDOWPLACEMENT { length: size_of::<WINDOWPLACEMENT>() as u32, ..Default::default() };
-    unsafe { GetWindowPlacement(HWND(hwnd as _), &mut p) }.ok()?;
-    let r = p.rcNormalPosition;
+    let window = HWND(hwnd as _);
+    let mut r = RECT::default();
+    unsafe {
+        if !IsIconic(window).as_bool() && !IsZoomed(window).as_bool() {
+            GetWindowRect(window, &mut r).ok()?;
+        } else {
+            let mut p = WINDOWPLACEMENT { length: size_of::<WINDOWPLACEMENT>() as u32, ..Default::default() };
+            GetWindowPlacement(window, &mut p).ok()?;
+            let mut m = MONITORINFO { cbSize: size_of::<MONITORINFO>() as u32, ..Default::default() };
+            GetMonitorInfoW(MonitorFromWindow(window, MONITOR_DEFAULTTONEAREST), &mut m).ok().ok()?;
+            // Windows counts this one from where a bar at the top or left ends.
+            let (x, y) = (m.rcWork.left - m.rcMonitor.left, m.rcWork.top - m.rcMonitor.top);
+            r = p.rcNormalPosition;
+            r = RECT { left: r.left + x, top: r.top + y, right: r.right + x, bottom: r.bottom + y };
+        }
+    }
     Some([r.left, r.top, r.right - r.left, r.bottom - r.top])
 }
 
