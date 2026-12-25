@@ -7,6 +7,10 @@
 **Windows Settings, rebuilt to be quick.**<br />
 Shows what changed, what it was before, and puts it back with one click.
 
+**For Windows 11**
+
+<a href="https://github.com/sonder-studio/Rivoli/releases/latest"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/buttons/download-dark.webp" /><source media="(prefers-color-scheme: light)" srcset="docs/buttons/download-light.webp" /><img src="docs/buttons/download-dark.webp" width="127" height="48" alt="Download" /></picture></a> <a href="https://rivoli.kua8.lol"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/buttons/website-dark.webp" /><source media="(prefers-color-scheme: light)" srcset="docs/buttons/website-light.webp" /><img src="docs/buttons/website-dark.webp" width="114" height="40" alt="Website" /></picture></a>
+
 [Features](#features) &nbsp;·&nbsp; [Get it](#get-it) &nbsp;·&nbsp; [Documentation](#documentation) &nbsp;·&nbsp; [Privacy](#privacy) &nbsp;·&nbsp; [Contributing](#contributing) &nbsp;·&nbsp; [Report a bug](https://github.com/sonder-studio/Rivoli/issues/new/choose)
 
 <br />
@@ -184,6 +188,6 @@ The full list is in the app, under **About Rivoli**. Rivoli isn't made by or con
 
 <div align="center">
 
-Made with ❤️ by [kua8](https://github.com/kua8)
+Made with ❤️ by [kua8](https://github.com/kua8) at [Sonder Studio](https://madebysonder.eu)
 
 </div>
