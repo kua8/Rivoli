@@ -1,6 +1,9 @@
 use serde::{Deserialize, Serialize};
+use std::cell::Cell;
 use std::collections::BTreeMap;
-use std::path::PathBuf;
+use std::io::Write;
+use std::path::{Path, PathBuf};
+use std::time::Duration;
 use std::{fs, io};
 
 const FILE: &str = "history.json";
@@ -77,25 +80,53 @@ struct Saved {
 pub struct Store {
     dir: PathBuf,
     saved: Saved,
+    // There is a history here that couldn't be read, so it must not be written over.
+    unread: Cell<bool>,
+}
+
+// Another program, like a virus scanner, can have the file for a moment.
+fn read(path: &Path) -> io::Result<Vec<u8>> {
+    for _ in 0..10 {
+        match fs::read(path) {
+            Err(e) if e.kind() != io::ErrorKind::NotFound => std::thread::sleep(Duration::from_millis(100)),
+            done => return done,
+        }
+    }
+    fs::read(path)
+}
+
+fn set_aside(dir: &Path) -> io::Result<()> {
+    let mut to = dir.join("history.damaged.json");
+    for n in 2.. {
+        if !to.exists() {
+            break;
+        }
+        to = dir.join(format!("history.damaged-{n}.json"));
+    }
+    fs::rename(dir.join(FILE), to)
 }
 
 impl Store {
     pub fn open(dir: PathBuf) -> Store {
-        let path = dir.join(FILE);
-        let saved = match fs::read(&path) {
-            Ok(bytes) => serde_json::from_slice(&bytes).unwrap_or_else(|_| {
-                let _ = fs::rename(&path, dir.join("history.damaged.json"));
-                Saved::default()
-            }),
-            Err(_) => Saved::default(),
+        let (saved, unread) = match read(&dir.join(FILE)) {
+            Ok(bytes) => serde_json::from_slice(&bytes).map_or_else(|_| (Saved::default(), set_aside(&dir).is_err()), |s| (s, false)),
+            Err(e) => (Saved::default(), e.kind() != io::ErrorKind::NotFound),
         };
-        Store { dir, saved }
+        Store { dir, saved, unread: Cell::new(unread) }
     }
 
     pub fn save(&self) -> io::Result<()> {
         fs::create_dir_all(&self.dir)?;
+        if self.unread.get() {
+            set_aside(&self.dir)?;
+            self.unread.set(false);
+        }
         let new = self.dir.join("history.new");
-        fs::write(&new, serde_json::to_vec(&self.saved)?)?;
+        let mut f = fs::File::create(&new)?;
+        f.write_all(&serde_json::to_vec(&self.saved)?)?;
+        // Otherwise a power cut right after the rename can leave an empty file.
+        f.sync_all()?;
+        drop(f);
         fs::rename(new, self.dir.join(FILE))
     }
 
@@ -323,5 +354,48 @@ mod tests {
         }
         s.fold(|_| true);
         assert_eq!(s.entries().iter().map(|e| (e.old.as_str(), e.new.as_str())).collect::<Vec<_>>(), [("1", "3"), ("3", "4")]);
+    }
+
+    #[test]
+    fn a_file_in_use_is_not_an_empty_history() {
+        use std::os::windows::fs::OpenOptionsExt;
+        let mut s = store("in-use");
+        s.see(seen("a|", "1", false), By::Outside, 10);
+        s.see(seen("a|", "2", false), By::Outside, 11);
+        s.save().unwrap();
+        let path = s.dir.join(FILE);
+        let lock = || fs::OpenOptions::new().read(true).share_mode(0).open(&path).unwrap();
+
+        let held = lock();
+        let soon = std::thread::spawn(move || {
+            std::thread::sleep(std::time::Duration::from_millis(300));
+            drop(held);
+        });
+        assert_eq!(Store::open(s.dir.clone()).entries().len(), 1);
+        soon.join().unwrap();
+
+        let held = lock();
+        let blind = Store::open(s.dir.clone());
+        assert!(blind.save().is_err());
+        drop(held);
+        blind.save().unwrap();
+        let aside = fs::read_to_string(s.dir.join("history.damaged.json")).unwrap();
+        assert!(aside.contains("\"new\":\"2\""));
+        blind.save().unwrap();
+        assert!(!s.dir.join("history.damaged-2.json").exists());
+        let _ = fs::remove_dir_all(&s.dir);
+    }
+
+    #[test]
+    fn a_second_damaged_file_keeps_the_first() {
+        let s = store("damaged-twice");
+        fs::create_dir_all(&s.dir).unwrap();
+        for text in ["{first", "{second"] {
+            fs::write(s.dir.join(FILE), text).unwrap();
+            Store::open(s.dir.clone());
+        }
+        let kept = |n: &str| fs::read_to_string(s.dir.join(n)).unwrap_or_default();
+        assert_eq!([kept("history.damaged.json"), kept("history.damaged-2.json")], ["{first", "{second"]);
+        let _ = fs::remove_dir_all(&s.dir);
     }
 }
