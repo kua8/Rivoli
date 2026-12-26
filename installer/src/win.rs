@@ -64,7 +64,8 @@ pub fn part(name: PCWSTR) -> Option<&'static [u8]> {
 
 pub fn folder(id: &GUID) -> Result<PathBuf> {
     unsafe {
-        let text = SHGetKnownFolderPath(id, KF_FLAG_DEFAULT, None)?;
+        // The folder for apps is not there yet on a new Windows.
+        let text = SHGetKnownFolderPath(id, KF_FLAG_DONT_VERIFY, None)?;
         let path = text.to_string();
         CoTaskMemFree(Some(text.0.cast()));
         Ok(path?.into())
